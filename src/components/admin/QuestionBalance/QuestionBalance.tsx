@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Badge, Group, Progress, Text } from "@mantine/core";
+import { Badge, Progress, Text } from "@mantine/core";
 import { IconAlertCircle, IconCheck, IconScale } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import type { AdminColorRow, AdminQuestionRow } from "@/features/admin/types";
@@ -75,8 +75,12 @@ export function QuestionBalance({ questions, colors }: QuestionBalanceProps) {
 					</Badge>
 				</div>
 				<Text className={classes.hint}>
-					{t("geneBalanceHint")} ({totalActiveQuestions} câu đang bật · {totalActiveOptions} phương
-					án)
+					{t("geneBalanceHint")} (
+					{t("geneBalanceCounts", {
+						questions: totalActiveQuestions,
+						options: totalActiveOptions,
+					})}
+					)
 				</Text>
 			</div>
 
