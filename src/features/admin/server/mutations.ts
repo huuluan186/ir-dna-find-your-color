@@ -3,7 +3,12 @@ import { OPTION_LETTERS } from "@/constants/app";
 import { RETAKE_SETTING_KEY } from "@/features/quiz/server/queries";
 import { getDb } from "@/lib/db";
 import { isSameHexColor } from "@/lib/color-name";
-import type { QuizSettings, SaveQuestionInput, UpdateColorInput } from "../schema";
+import type {
+	QuestionOptionInput,
+	QuizSettings,
+	SaveQuestionInput,
+	UpdateColorInput,
+} from "../schema";
 import type { AdminColorDetail, AdminQuestionDetail } from "../types";
 import { getAdminQuestionDetail } from "./queries";
 
@@ -170,67 +175,86 @@ export async function deleteAdminColor(id: number): Promise<{ id_mau_gen: number
 	return data;
 }
 
-// Thêm mới một câu hỏi kèm các phương án và gán mã gen (+1 điểm)
-export async function createAdminQuestion(input: SaveQuestionInput): Promise<AdminQuestionDetail> {
+// Ghi 4 phương án của một câu và gán mã gen (+1 điểm). Phương án không còn trong form thì xoá mềm.
+// shortcut: các bước không nằm chung một transaction, lỗi giữa chừng thì admin phải lưu lại;
+// cần tuyệt đối thì chuyển sang một hàm Postgres.
+async function saveQuestionOptions(
+	id_cau_hoi: number,
+	input: QuestionOptionInput[],
+	existingIds: number[]
+) {
 	const db = getDb();
+	const now = new Date().toISOString();
+	const options = input.map((option, i) => ({ ...option, thu_tu: i + 1 }));
+	const keptIds = new Set(options.map((o) => o.id_dap_an).filter((id) => id !== undefined));
 
-	// 1. Tạo câu hỏi ở trạng thái tạm ẩn: lỗi giữa chừng thì câu thiếu phương án không lọt vào bộ đề
-	const { data: qData, error: qError } = await db
-		.from("cau_hoi")
-		.insert({
-			noi_dung: input.noi_dung,
-			thu_tu: input.thu_tu,
-			dang_bat: false,
+	const saved = await Promise.all(
+		options.map(({ id_dap_an, id_mau_gen, noi_dung, thu_tu }) => {
+			const query =
+				id_dap_an !== undefined && existingIds.includes(id_dap_an)
+					? db
+							.from("dap_an")
+							.update({ noi_dung, thu_tu, updated_at: now })
+							.eq("id_dap_an", id_dap_an)
+					: db.from("dap_an").insert({ id_cau_hoi, noi_dung, thu_tu });
+			return query
+				.select("id_dap_an")
+				.single()
+				.then(({ data, error }) => {
+					if (error) throw error;
+					return { id_dap_an: data.id_dap_an, id_mau_gen, diem: 1 };
+				});
 		})
+	);
+
+	const { error: pointError } = await db
+		.from("diem_dap_an")
+		.upsert(saved, { onConflict: "id_dap_an" });
+	if (pointError) throw pointError;
+
+	const removedIds = existingIds.filter((id) => !keptIds.has(id));
+	if (removedIds.length === 0) return;
+	const { error: removeError } = await db
+		.from("dap_an")
+		.update({ is_deleted: true, deleted_at: now })
+		.in("id_dap_an", removedIds);
+	if (removeError) throw removeError;
+}
+
+// Thêm mới một câu hỏi kèm các phương án và mã gen
+export async function createAdminQuestion(input: SaveQuestionInput): Promise<AdminQuestionDetail> {
+	// Tạo ở trạng thái tạm ẩn, đủ phương án rồi mới bật: lỗi giữa chừng thì câu thiếu không lọt vào bộ đề
+	const { data, error } = await getDb()
+		.from("cau_hoi")
+		.insert({ noi_dung: input.noi_dung, thu_tu: input.thu_tu, dang_bat: false })
 		.select("id_cau_hoi")
 		.single();
+	if (error) throw error;
 
-	if (qError) throw qError;
-	const id_cau_hoi = qData.id_cau_hoi;
+	await saveQuestionOptions(data.id_cau_hoi, input.dap_an, []);
+	if (input.dang_bat) await toggleAdminQuestionStatus(data.id_cau_hoi, true);
 
-	// 2. Thêm các phương án và điểm mã gen
-	for (const opt of input.dap_an) {
-		const { data: optData, error: optError } = await db
-			.from("dap_an")
-			.insert({
-				id_cau_hoi,
-				noi_dung: opt.noi_dung,
-				thu_tu: opt.thu_tu,
-			})
-			.select("id_dap_an")
-			.single();
-
-		if (optError) throw optError;
-
-		const { error: ptError } = await db.from("diem_dap_an").insert({
-			id_dap_an: optData.id_dap_an,
-			id_mau_gen: opt.id_mau_gen,
-			diem: 1,
-		});
-
-		if (ptError) throw ptError;
-	}
-
-	// 3. Đủ phương án rồi mới bật
-	if (input.dang_bat) await toggleAdminQuestionStatus(id_cau_hoi, true);
-
-	const created = await getAdminQuestionDetail(id_cau_hoi);
-	if (!created) {
-		throw new Error("Không thể tải thông tin câu hỏi vừa tạo");
-	}
-
+	const created = await getAdminQuestionDetail(data.id_cau_hoi);
+	if (!created) throw new Error("Không thể tải thông tin câu hỏi vừa tạo");
 	return created;
 }
 
-// Cập nhật câu hỏi và các phương án
+// Cập nhật câu hỏi và các phương án. Trả null nếu không tìm thấy câu hỏi.
 export async function updateAdminQuestion(
 	id: number,
 	input: SaveQuestionInput
 ): Promise<AdminQuestionDetail | null> {
-	const db = getDb();
+	const current = await getAdminQuestionDetail(id);
+	if (!current) return null;
 
-	// 1. Cập nhật câu hỏi
-	const { data: qData, error: qError } = await db
+	await saveQuestionOptions(
+		id,
+		input.dap_an,
+		current.dap_an.map((option) => option.id_dap_an)
+	);
+
+	// Ghi câu hỏi sau cùng: phương án lưu lỗi thì câu đang ẩn không bị bật lên
+	const { error } = await getDb()
 		.from("cau_hoi")
 		.update({
 			noi_dung: input.noi_dung,
@@ -239,86 +263,8 @@ export async function updateAdminQuestion(
 			updated_at: new Date().toISOString(),
 		})
 		.eq("id_cau_hoi", id)
-		.eq("is_deleted", false)
-		.select("id_cau_hoi")
-		.maybeSingle();
-
-	if (qError) throw qError;
-	if (!qData) return null;
-
-	// 2. Lấy danh sách phương án hiện có trong DB
-	const { data: existingOpts, error: exError } = await db
-		.from("dap_an")
-		.select("id_dap_an")
-		.eq("id_cau_hoi", id)
 		.eq("is_deleted", false);
-
-	if (exError) throw exError;
-
-	const existingIds = new Set((existingOpts ?? []).map((o) => o.id_dap_an));
-	const incomingIds = new Set(
-		input.dap_an.filter((o) => o.id_dap_an !== undefined).map((o) => o.id_dap_an as number)
-	);
-
-	// Soft-delete những phương án bị xoá khỏi form
-	for (const exId of existingIds) {
-		if (!incomingIds.has(exId)) {
-			await db
-				.from("dap_an")
-				.update({ is_deleted: true, deleted_at: new Date().toISOString() })
-				.eq("id_dap_an", exId);
-		}
-	}
-
-	// Cập nhật hoặc thêm mới từng phương án
-	for (const opt of input.dap_an) {
-		if (opt.id_dap_an && existingIds.has(opt.id_dap_an)) {
-			// Cập nhật phương án cũ
-			const { error: uOptErr } = await db
-				.from("dap_an")
-				.update({
-					noi_dung: opt.noi_dung,
-					thu_tu: opt.thu_tu,
-					updated_at: new Date().toISOString(),
-				})
-				.eq("id_dap_an", opt.id_dap_an);
-
-			if (uOptErr) throw uOptErr;
-
-			// Cập nhật điểm mã gen (upsert với conflict trên id_dap_an)
-			const { error: ptErr } = await db.from("diem_dap_an").upsert(
-				{
-					id_dap_an: opt.id_dap_an,
-					id_mau_gen: opt.id_mau_gen,
-					diem: 1,
-				},
-				{ onConflict: "id_dap_an" }
-			);
-
-			if (ptErr) throw ptErr;
-		} else {
-			// Thêm phương án mới
-			const { data: newOpt, error: nOptErr } = await db
-				.from("dap_an")
-				.insert({
-					id_cau_hoi: id,
-					noi_dung: opt.noi_dung,
-					thu_tu: opt.thu_tu,
-				})
-				.select("id_dap_an")
-				.single();
-
-			if (nOptErr) throw nOptErr;
-
-			const { error: ptErr } = await db.from("diem_dap_an").insert({
-				id_dap_an: newOpt.id_dap_an,
-				id_mau_gen: opt.id_mau_gen,
-				diem: 1,
-			});
-
-			if (ptErr) throw ptErr;
-		}
-	}
+	if (error) throw error;
 
 	return getAdminQuestionDetail(id);
 }
