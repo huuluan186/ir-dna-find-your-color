@@ -17,7 +17,7 @@ export type ScoreResult = {
 };
 
 export function score({ colorIds, questions, selected }: ScoreInput): ScoreResult {
-	if (colorIds.length !== 6 || new Set(colorIds).size !== colorIds.length) {
+	if (colorIds.length === 0 || new Set(colorIds).size !== colorIds.length) {
 		throw new Error("Danh sách mã gen không hợp lệ.");
 	}
 
