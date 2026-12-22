@@ -24,16 +24,20 @@ export default function QuizPage() {
 // Chưa đăng nhập, hoặc tài khoản đã bị admin khoá/xoá sau khi đăng nhập, thì quay về màn chào
 async function QuizGate() {
 	const session = await getStudentSession();
-	const student = session ? await findStudent(session.mssv) : null;
-	if (!student || student.bi_khoa) redirect(ROUTES.HOME);
-	// Không cho làm lại: đưa thẳng tới kết quả cũ, không để làm hết bài rồi mới báo
-	if (!(await getRetakeAllowed()) && (await hasQuizResult(student.mssv))) redirect(ROUTES.RESULT);
+	if (!session) redirect(ROUTES.HOME);
 
 	const queryClient = getQueryClient();
-	await queryClient.prefetchQuery({
-		queryKey: QUERY_KEYS.QUIZ.ALL,
-		queryFn: getActiveQuiz,
-	});
+	const [student, retakeAllowed] = await Promise.all([
+		findStudent(session.mssv),
+		getRetakeAllowed(),
+		queryClient.prefetchQuery({
+			queryKey: QUERY_KEYS.QUIZ.ALL,
+			queryFn: () => getActiveQuiz(session.mssv),
+		}),
+	]);
+	if (!student || student.bi_khoa) redirect(ROUTES.HOME);
+	// Không cho làm lại: đưa thẳng tới kết quả cũ, không để làm hết bài rồi mới báo
+	if (!retakeAllowed && (await hasQuizResult(student.mssv))) redirect(ROUTES.RESULT);
 
 	return (
 		<HydrationBoundary state={dehydrate(queryClient)}>

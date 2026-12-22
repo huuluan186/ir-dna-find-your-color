@@ -1,17 +1,23 @@
 import "server-only";
-import { findStudent } from "@/features/auth/server/queries";
+import { createHash } from "node:crypto";
 import { getDb } from "@/lib/db";
 import type { ScoreKind } from "@/lib/scoring";
 import type { GeneProfile, QuizQuestion, QuizResultData, RankingItem } from "../types";
 
 export const RETAKE_SETTING_KEY = "cho_lam_lai";
 
-// Lấy bộ câu hỏi đang bật cùng các phương án chưa xoá, sắp theo thứ tự hiển thị.
+// Khoá sắp xếp phương án: xáo khác nhau giữa các sinh viên nhưng cố định với mỗi người,
+// nên tải lại trang vẫn đúng thứ tự. Không xáo thì gen hay nằm ở phương án A được lợi.
+function shuffleKey(mssv: string, optionId: number) {
+	return createHash("sha256").update(`${mssv}:${optionId}`).digest("hex");
+}
+
+// Lấy bộ câu hỏi đang bật theo thứ tự hiển thị, phương án xáo theo mã SV.
 // Tuyệt đối không lấy bảng diem_dap_an để trình duyệt không biết phương án thuộc mã gen nào.
-export async function getActiveQuiz(): Promise<QuizQuestion[]> {
+export async function getActiveQuiz(mssv: string): Promise<QuizQuestion[]> {
 	const { data, error } = await getDb()
 		.from("cau_hoi")
-		.select("id_cau_hoi, noi_dung, thu_tu, dap_an(id_dap_an, noi_dung, thu_tu, is_deleted)")
+		.select("id_cau_hoi, noi_dung, thu_tu, dap_an(id_dap_an, noi_dung, is_deleted)")
 		.eq("dang_bat", true)
 		.eq("is_deleted", false)
 		.order("thu_tu", { ascending: true })
@@ -22,8 +28,8 @@ export async function getActiveQuiz(): Promise<QuizQuestion[]> {
 		...question,
 		dap_an: dap_an
 			.filter((option) => !option.is_deleted)
-			.sort((a, b) => a.thu_tu - b.thu_tu || a.id_dap_an - b.id_dap_an)
-			.map(({ id_dap_an, noi_dung, thu_tu }) => ({ id_dap_an, noi_dung, thu_tu })),
+			.map(({ id_dap_an, noi_dung }) => ({ id_dap_an, noi_dung }))
+			.sort((a, b) => (shuffleKey(mssv, a.id_dap_an) < shuffleKey(mssv, b.id_dap_an) ? -1 : 1)),
 	}));
 }
 
@@ -65,34 +71,48 @@ export async function hasQuizResult(mssv: string): Promise<boolean> {
 	return (count ?? 0) > 0;
 }
 
-export async function getLatestQuizResult(mssv: string): Promise<QuizResultData | null> {
-	const [student, latestRes, genes, choLamLai] = await Promise.all([
-		findStudent(mssv),
-		getDb()
-			.from("ket_qua")
-			.select("id_ket_qua, mssv, bang_xep_hang, top_mau_gen_ids, loai_ket_qua, created_at")
-			.eq("mssv", mssv)
-			.order("created_at", { ascending: false })
-			.order("id_ket_qua", { ascending: false })
-			.limit(1)
-			.maybeSingle(),
-		getActiveGenes(),
-		getRetakeAllowed(),
-	]);
+export async function findLatestResultRow(mssv: string) {
+	const { data, error } = await getDb()
+		.from("ket_qua")
+		.select(
+			"id_ket_qua, mssv, dap_an_da_chon, bang_xep_hang, top_mau_gen_ids, loai_ket_qua, created_at"
+		)
+		.eq("mssv", mssv)
+		.order("created_at", { ascending: false })
+		.order("id_ket_qua", { ascending: false })
+		.limit(1)
+		.maybeSingle();
+	if (error) throw error;
+	return data;
+}
 
-	if (latestRes.error) throw latestRes.error;
-	if (!student || !latestRes.data) return null;
-
-	const row = latestRes.data;
+export function toQuizResult(
+	row: NonNullable<Awaited<ReturnType<typeof findLatestResultRow>>>,
+	ho_ten: string,
+	genes: GeneProfile[],
+	cho_lam_lai: boolean
+): QuizResultData {
 	return {
 		id_ket_qua: row.id_ket_qua,
 		mssv: row.mssv,
-		ho_ten: student.ho_ten,
+		ho_ten,
 		loai_ket_qua: row.loai_ket_qua as ScoreKind,
 		top_mau_gen_ids: Array.isArray(row.top_mau_gen_ids) ? (row.top_mau_gen_ids as number[]) : [],
 		bang_xep_hang: Array.isArray(row.bang_xep_hang) ? (row.bang_xep_hang as RankingItem[]) : [],
 		genes,
-		cho_lam_lai: choLamLai,
+		cho_lam_lai,
 		created_at: row.created_at,
 	};
+}
+
+export async function getLatestQuizResult(student: {
+	mssv: string;
+	ho_ten: string;
+}): Promise<QuizResultData | null> {
+	const [row, genes, choLamLai] = await Promise.all([
+		findLatestResultRow(student.mssv),
+		getActiveGenes(),
+		getRetakeAllowed(),
+	]);
+	return row && toQuizResult(row, student.ho_ten, genes, choLamLai);
 }

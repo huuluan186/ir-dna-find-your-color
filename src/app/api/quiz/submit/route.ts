@@ -23,7 +23,7 @@ export async function GET() {
 			);
 		}
 
-		const result = await getLatestQuizResult(student.mssv);
+		const result = await getLatestQuizResult(student);
 		if (!result) {
 			return NextResponse.json({ message: "Chưa có kết quả" }, { status: 404 });
 		}

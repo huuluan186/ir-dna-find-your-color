@@ -6,7 +6,6 @@ import type { ScoreKind } from "@/lib/scoring";
 export type QuizOption = {
 	id_dap_an: number;
 	noi_dung: string;
-	thu_tu: number;
 };
 
 export type QuizQuestion = {

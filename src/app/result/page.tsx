@@ -27,7 +27,7 @@ async function ResultGate() {
 	const student = session ? await findStudent(session.mssv) : null;
 	if (!student || student.bi_khoa) redirect(ROUTES.HOME);
 
-	const result = await getLatestQuizResult(student.mssv);
+	const result = await getLatestQuizResult(student);
 	if (!result) redirect(ROUTES.QUIZ);
 
 	const queryClient = getQueryClient();

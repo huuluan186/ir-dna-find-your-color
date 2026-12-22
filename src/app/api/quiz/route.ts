@@ -16,7 +16,7 @@ export async function GET() {
 			return NextResponse.json({ message: "Tài khoản không hợp lệ" }, { status: 403 });
 		}
 
-		return NextResponse.json(await getActiveQuiz());
+		return NextResponse.json(await getActiveQuiz(student.mssv));
 	} catch (error) {
 		console.error("Lấy bộ đề trắc nghiệm thất bại:", error);
 		return NextResponse.json({ message: "Lỗi hệ thống, vui lòng thử lại sau" }, { status: 500 });
