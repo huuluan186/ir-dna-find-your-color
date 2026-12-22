@@ -128,7 +128,7 @@ Mỗi đáp án phải có đúng một dòng; ràng buộc UNIQUE bảo đảm 
 | :--- | :--- | :--- | :--- |
 | `mssv` | `TEXT` | PK, CHECK `^[A-Za-z0-9_-]{3,20}$` | Mã sinh viên gồm 3–20 ký tự (chữ hoặc số). Migration `0006` mở rộng cho phép chữ cái |
 | `ho_ten` | `TEXT` | NOT NULL | Tự viết hoa chữ đầu |
-| `bi_khoa` | `BOOLEAN` | NOT NULL DEFAULT false | Admin khoá tài khoản (migration `0005`): không đăng nhập được, vào `/quiz` bị đưa về màn chào. Nộp bài (`api/quiz/submit`, chưa làm) cũng phải từ chối |
+| `bi_khoa` | `BOOLEAN` | NOT NULL DEFAULT false | Admin khoá tài khoản (migration `0005`): không đăng nhập được, vào `/quiz` bị đưa về màn chào. Nộp bài (`api/quiz/submit`) cũng từ chối |
 | `khoa_luc` | `TIMESTAMPTZ` | NULL | Thời điểm khoá gần nhất, mở khoá thì về null |
 
 ### 6. `ket_qua`
@@ -171,7 +171,7 @@ Ví dụ một dòng (bạn Minh, mã SV `2300001234`, bộ đề 3 câu minh ho
 ### 7. `cai_dat`
 | `khoa` | `gia_tri` (ví dụ) | Ý nghĩa |
 | :--- | :--- | :--- |
-| `cho_lam_lai` | `true` | Sinh viên được làm lại hay không |
+| `cho_lam_lai` | `true` | Sinh viên được làm lại hay không. Bật/tắt ở trang `/admin/cau-hoi` |
 | `dinh_dang_mssv` | `"^[0-9]{10}$"` | Regex kiểm tra mã SV (nhóm xác nhận định dạng mã SV HUFLIT) |
 | `so_cau_toi_da` | `12` | Giới hạn số câu đang bật (migration `0003` đổi từ 10 sang 12) |
 | `am_thanh` | `{"nhac_nen": {"nguon": "co_san", "ma": "outer-space"}, "am_luong": 40, "hieu_ung": true}` | Nhạc nền đang dùng (`null` là tắt; `co_san` + `ma` trong `src/constants/sound.ts`, hoặc `tai_len` + `id_nhac_nen`), âm lượng 0–100, bật hiệu ứng bấm. Kiểm tra bằng Zod `soundSettingsSchema` |

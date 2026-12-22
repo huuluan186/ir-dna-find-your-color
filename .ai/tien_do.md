@@ -1,6 +1,8 @@
 # TIẾN ĐỘ & BÀN GIAO - IR DNA – FIND YOUR COLOR
 
-File này để một AI (hoặc người) mới vào dự án nắm nhanh: dự án là gì, đã làm tới đâu, việc gì tiếp theo. **Cập nhật file này mỗi khi xong một bước.** Cập nhật lần cuối: 15/11/2026.
+File này để một AI (hoặc người) mới vào dự án nắm nhanh: dự án là gì, đã làm tới đâu, việc gì tiếp theo. **Cập nhật file này mỗi khi xong một bước.** Cập nhật lần cuối: 22/12/2026.
+
+> **Hiện trạng:** mọi màn sinh viên và 6 trang quản trị đã xong, đọc dữ liệu thật. Việc còn lại ở mục 5. Mục 3, 4 và nhật ký phía dưới là lịch sử, có chỗ đã được thay thế; cách hệ thống đang chạy xem `kien_truc.md` và `docs/huong-dan-su-dung.md`.
 
 Đọc theo thứ tự: `AGENTS.md` → `.ai/rules/quy_tac_code.md` → file này → `.ai/system/kien_truc.md` → `.ai/system/thiet_ke_csdl.md`.
 
@@ -19,7 +21,7 @@ Web app trắc nghiệm cho **Trạm 2 "FIND YOUR COLOR"** của triển lãm **
 
 ## 2. QUY ƯỚC LÀM VIỆC VỚI HUU (CHỦ DỰ ÁN)
 
-- Làm **thẳng trên `main`**, commit 1 dòng đúng chuẩn `quy_tac_code.md` mục 1, stage từng file, push thẳng `main`, **không tạo nhánh, không tạo PR** (luật nhánh/PR trong `quy_tac_code.md` tạm không áp dụng).
+- Làm trên nhánh `develop`, commit 1 dòng đúng chuẩn `quy_tac_code.md` mục 1, stage từng file, push `develop` rồi tạo PR vào `main`. Merge `main` là deploy bản chạy thật (kèm chạy migration).
 - **Không tự chạy `npm run dev`** hay mở server; Huu tự chạy. Được chạy lệnh một lần rồi thoát (`tsc`, `next build`, `eslint`, `prettier`).
 - **Không viết unit test**, không cài Vitest. Muốn kiểm tra logic thì viết script tạm, chạy (`node --experimental-strip-types`), xong xoá, không commit.
 - Làm **từng bước nhỏ**, xong một bước thì báo kết quả rồi dừng, chờ Huu chọn bước tiếp.
@@ -82,22 +84,18 @@ Câu chốt cuối trang kết quả và câu thông báo "DNA đa sắc" lấy 
 
 Vàng sáng, chữ đặt trên nền vàng phải dùng màu tối.
 
-## 5. VIỆC TIẾP THEO (ĐỀ XUẤT THEO THỨ TỰ)
+## 5. VIỆC TIẾP THEO
 
-1. ~~Chốt mâu thuẫn, sửa `kien_truc.md` mục 2–4~~ (xong 14/10/2026). `thiet_ke_csdl.md` sửa cùng migration ở bước 4.
-2. ~~Thay mock-data~~ (xong 14/10/2026): `src/mock-data/quiz.ts` có 12 câu, 48 phương án, mỗi gen xuất hiện 8 lần; 6 hồ sơ gen có mã màu, từ khoá, mô tả, lĩnh vực và kỹ năng.
-3. ~~Viết lại `src/lib/scoring.ts`~~ (xong 14/10/2026): trả điểm 6 gen, danh sách gen cao nhất và loại kết quả (`don` / `ket_hop` / `dong_hang` / `da_sac`); script tạm đã kiểm tra 4 trường hợp trong checklist. `tsc --noEmit` đạt; Prettier đã áp dụng.
-4. ~~Migration `0002` + sửa `thiet_ke_csdl.md`~~ (xong 15/10/2026): `mau_gen` có từ khoá và kỹ năng; mỗi đáp án chỉ gán một gen, cộng 1 điểm; `ket_qua` lưu danh sách gen cao nhất và loại kết quả. **Chưa chạy migration trên Supabase** vì chưa có project/khoá.
-5. **Giao diện sinh viên**: ~~màn chào + form mã SV/họ tên, dữ liệu mẫu có badge "P"~~ (xong 14/10/2026); tiếp tục màn làm bài từng câu (`QuestionCard`, tiến độ "Câu x/12", phím 1–4/A–D) → màn chờ giải mã → màn kết quả (1 gen / kết hợp / đồng hạng / đa sắc). Đã đọc `.ai/skills/design-taste-frontend/SKILL.md`. Cài `motion`, `howler`, `canvas-confetti` ở bước cần dùng.
-6. **Backend**: `src/lib/db.ts`, `src/lib/session.ts`, route `api/quiz` (bỏ điểm khỏi đề), `api/quiz/submit` (gọi `scoring.ts`, lưu `ket_qua`), `api/auth/student`. Cần Huu tạo project Supabase và điền `.env.local`.
-7. **Trang admin**: đăng nhập mật khẩu chung, sửa gen, sửa câu hỏi, bảng kết quả + biểu đồ + CSV, trang QR.
- 8. ~~Deploy prototype lên Vercel~~ (xong 15/10/2026). Còn kết nối GitHub với project Vercel, tạo và quét thử QR, chạy checklist mục VIII của file nội dung.
+1. Merge PR `develop` → `main`, chờ Vercel deploy xong.
+2. Kiểm tra trên bản chạy thật: đủ biến môi trường (danh sách ở `docs/huong-dan-su-dung.md` mục 3.1), Redirect URI trên Azure, đăng nhập bằng email sinh viên thật.
+3. Thử trên iPhone Safari, Chrome Android, trong Zalo, trên laptop. Thử tắt mạng đúng lúc nộp bài.
+4. Chạy checklist triển lãm (`docs/huong-dan-su-dung.md` mục 4), in và quét thử mã QR.
 
-## 6. TRẠNG THÁI GIT LÚC BÀN GIAO
+Chưa làm, chờ Huu quyết định: dịch câu hỏi và nội dung gen sang tiếng Anh (hiện chỉ có chữ giao diện), nút lưu/chia sẻ ảnh kết quả.
 
-- `package-lock.json` hiện báo đã sửa nhưng nội dung JSON giống hệt bản đã commit (chỉ khác thụt lề). Không cần commit riêng; lần `npm i` tới sẽ ghi lại.
-- `docs/` đã commit (đổi tên file cho không còn dấu cách).
+Luật chưa khớp code, chờ Huu chốt: `quy_tac_code.md` ghi chuyển động dùng Motion (thực tế dùng CSS, chưa cài Motion) và giao diện sinh viên nằm trong khung ~480px trên desktop (thực tế có bố cục rộng riêng).
 
+## 6. NHẬT KÝ
 
 Cấu trúc component đã được gom theo thư mục riêng; mỗi component có index.ts, TSX và CSS Module tương ứng, còn app import qua barrel index.ts. Thay đổi chưa commit.
 Màn chào desktop được thu gọn theo chiều cao viewport thấp; trên màn hình cao và mobile giữ bố cục hiện tại.
@@ -166,6 +164,11 @@ Tạo & In mã QR trạm triển lãm `/admin/qr` (14/11/2026):
 - Cập nhật `WelcomeForm` (`src/components/student/WelcomeForm/WelcomeForm.tsx`): chỉ giữ nút "Đăng nhập bằng Microsoft" kèm thông báo lỗi tiếng Việt/Anh khi đăng nhập sai tên miền hoặc tài khoản bị khoá; xoá bỏ hoàn toàn luồng nhập MSSV/họ tên thủ công (`src/app/api/auth/student/route.ts`, schema/hook/API client đăng nhập MSSV).
 - Tuỳ biến `Button` toàn cục trong `src/theme.ts` và `src/theme.module.css`: khi `loading`, giữ nguyên chữ và icon tại chỗ (bỏ hiệu ứng trượt biến mất xuống dưới mặc định của Mantine), chỉ phủ lớp mờ kèm vòng xoay loading ở giữa.
 
-
-
-
+Hoàn thiện toàn hệ thống (22/12/2026):
+- **Màn sinh viên:** thêm `DnaHelix` (chuỗi xoắn kép bằng CSS) dùng ở màn chào, màn giải mã, kết quả đồng hạng; `StudentLoading` cho lúc chờ tải trang. Thanh tiến độ là chuỗi DNA. Màn kết quả có nền theo màu gen, chữ tự chọn màu đủ tương phản. Bố cục riêng cho điện thoại, tablet, laptop.
+- **Không mất bài:** đáp án lưu ở `sessionStorage` theo mã SV, tải lại trang vẫn còn; mất mạng có thông báo và tự gửi lại; hết phiên hoặc bộ câu hỏi đổi giữa chừng có nút xử lý.
+- **Sửa lỗi:** làm lại bài bị kẹt ở màn giải mã (Next giữ state của trang cũ); lỗi hydration khi chọn giao diện tối; nút cuối bài tràn màn hình điện thoại; bảng quản trị chỉ còn 1 dòng trên laptop.
+- **Đăng nhập Microsoft:** đã có kết quả thì vào `/result`, chưa có thì vào `/quiz`.
+- **Quản trị:** công tắc "Cho phép làm lại bài" ở `/admin/cau-hoi` (`GET/PUT /api/admin/settings`). Không cho xoá gen đang gán cho phương án, không cho bật câu thiếu phương án (409). Danh sách đọc theo trang 1000 dòng vì Supabase giới hạn. CSV chặn công thức Excel.
+- **Chấm điểm:** `score()` không còn bắt buộc đúng 6 gen.
+- **Tài liệu:** thêm `docs/huong-dan-su-dung.md`, sửa `README.md`, `kien_truc.md` theo code.
