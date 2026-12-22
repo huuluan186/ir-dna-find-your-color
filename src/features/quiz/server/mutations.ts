@@ -3,7 +3,7 @@ import { findStudent } from "@/features/auth/server/queries";
 import { getDb } from "@/lib/db";
 import { score, type ScoreInput } from "@/lib/scoring";
 import type { QuizResultData, RankingItem } from "../types";
-import { getActiveGenes, getRetakeAllowed } from "./queries";
+import { getActiveGenes, getRetakeAllowed, hasQuizResult } from "./queries";
 
 export type SubmitQuizErrorCode =
 	"unauthorized" | "account_locked" | "retake_disabled" | "invalid_submission";
@@ -66,13 +66,8 @@ export async function submitQuiz(mssv: string, selected: number[]): Promise<Quiz
 	if (!student) throw new SubmitQuizError("unauthorized", 401);
 	if (student.bi_khoa) throw new SubmitQuizError("account_locked", 403);
 
-	if (!choLamLai) {
-		const { count, error } = await getDb()
-			.from("ket_qua")
-			.select("id_ket_qua", { count: "exact", head: true })
-			.eq("mssv", mssv);
-		if (error) throw error;
-		if ((count ?? 0) > 0) throw new SubmitQuizError("retake_disabled", 403);
+	if (!choLamLai && (await hasQuizResult(mssv))) {
+		throw new SubmitQuizError("retake_disabled", 403);
 	}
 
 	let scored: ReturnType<typeof score>;

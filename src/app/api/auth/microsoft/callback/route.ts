@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { ROUTES } from "@/constants/routes";
 import { registerStudent } from "@/features/auth/server/mutations";
+import { hasQuizResult } from "@/features/quiz/server/queries";
 import {
 	getRequestOrigin,
 	MicrosoftAuthError,
@@ -43,7 +44,9 @@ export async function GET(request: NextRequest) {
 		}
 
 		await createStudentSession({ mssv: student.mssv, ho_ten: student.ho_ten });
-		return NextResponse.redirect(new URL(ROUTES.QUIZ, getRequestOrigin(request)));
+		// Đã từng làm bài thì mở lại kết quả (ở đó có nút làm lại), chưa thì vào làm bài
+		const target = (await hasQuizResult(student.mssv)) ? ROUTES.RESULT : ROUTES.QUIZ;
+		return NextResponse.redirect(new URL(target, getRequestOrigin(request)));
 	} catch (error) {
 		console.error("Xác thực callback Microsoft thất bại:", error);
 		if (error instanceof MicrosoftAuthError) {

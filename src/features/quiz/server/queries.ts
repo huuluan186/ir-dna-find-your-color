@@ -56,6 +56,15 @@ export async function getRetakeAllowed(): Promise<boolean> {
 	return typeof data?.gia_tri === "boolean" ? data.gia_tri : true;
 }
 
+export async function hasQuizResult(mssv: string): Promise<boolean> {
+	const { count, error } = await getDb()
+		.from("ket_qua")
+		.select("id_ket_qua", { count: "exact", head: true })
+		.eq("mssv", mssv);
+	if (error) throw error;
+	return (count ?? 0) > 0;
+}
+
 export async function getLatestQuizResult(mssv: string): Promise<QuizResultData | null> {
 	const [student, latestRes, genes, choLamLai] = await Promise.all([
 		findStudent(mssv),
