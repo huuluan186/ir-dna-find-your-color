@@ -27,14 +27,32 @@ function summarize<T extends StudentWithResults>({ ket_qua, ...student }: T) {
 	return { ...student, so_lan_lam: times.length, lan_lam_gan_nhat: times.at(-1) ?? null };
 }
 
-// ponytail: tải hết sinh viên một lần, lọc và phân trang ở client. Đủ cho vài nghìn dòng của
+const MAX_ROWS_PER_REQUEST = 1000;
+
+// Supabase cắt mỗi lần gọi ở 1000 dòng mà không báo lỗi: lấy lần lượt từng đoạn cho tới hết
+async function fetchAll<T>(
+	getRange: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>
+): Promise<T[]> {
+	const rows: T[] = [];
+	for (let from = 0; ; from += MAX_ROWS_PER_REQUEST) {
+		const { data, error } = await getRange(from, from + MAX_ROWS_PER_REQUEST - 1);
+		if (error) throw error;
+		rows.push(...(data ?? []));
+		if (!data || data.length < MAX_ROWS_PER_REQUEST) return rows;
+	}
+}
+
+// shortcut: tải hết sinh viên một lần, lọc và phân trang ở client. Đủ cho vài nghìn dòng của
 // một triển lãm; nhiều hơn thì chuyển sang phân trang ở server (range + count).
 export async function listStudents(): Promise<AdminStudentRow[]> {
-	const { data, error } = await getDb()
-		.from("sinh_vien")
-		.select("mssv, ho_ten, created_at, bi_khoa, ket_qua(created_at)")
-		.order("created_at", { ascending: false });
-	if (error) throw error;
+	const data = await fetchAll((from, to) =>
+		getDb()
+			.from("sinh_vien")
+			.select("mssv, ho_ten, created_at, bi_khoa, ket_qua(created_at)")
+			.order("created_at", { ascending: false })
+			.order("mssv", { ascending: true })
+			.range(from, to)
+	);
 
 	return data.map(summarize);
 }
@@ -268,10 +286,11 @@ function parseNumberArray(raw: unknown): number[] {
 }
 
 export async function listAdminResults(): Promise<AdminResultRow[]> {
-	const { data, error } = await getDb()
-		.from("ket_qua")
-		.select(
-			`
+	const data = await fetchAll((from, to) =>
+		getDb()
+			.from("ket_qua")
+			.select(
+				`
 			id_ket_qua,
 			mssv,
 			dap_an_da_chon,
@@ -284,11 +303,11 @@ export async function listAdminResults(): Promise<AdminResultRow[]> {
 				bi_khoa
 			)
 		`
-		)
-		.order("created_at", { ascending: false })
-		.order("id_ket_qua", { ascending: false });
-
-	if (error) throw error;
+			)
+			.order("created_at", { ascending: false })
+			.order("id_ket_qua", { ascending: false })
+			.range(from, to)
+	);
 
 	const totalByMssv = new Map<string, number>();
 	for (const row of data) {
