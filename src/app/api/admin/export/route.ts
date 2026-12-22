@@ -21,7 +21,9 @@ function normalizeText(value: string) {
 }
 
 function escapeCsvCell(value: string | number | null | undefined): string {
-	const str = value == null ? "" : String(value);
+	let str = value == null ? "" : String(value);
+	// Họ tên lấy từ tài khoản Microsoft: chặn Excel hiểu ô bắt đầu bằng = + - @ là công thức
+	if (typeof value === "string" && /^[=+\-@\t\r]/.test(str)) str = `'${str}`;
 	if (/[",\r\n]/.test(str)) {
 		return `"${str.replace(/"/g, '""')}"`;
 	}
