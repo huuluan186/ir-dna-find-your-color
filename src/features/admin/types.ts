@@ -78,7 +78,6 @@ export type AdminResultRow = {
 	loai_ket_qua: ScoreKind;
 	top_mau_gen_ids: number[];
 	bang_xep_hang: AdminResultRankingItem[];
-	dap_an_da_chon: number[];
 	created_at: string;
 	lan_thu: number;
 	la_moi_nhat: boolean;
