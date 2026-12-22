@@ -10,8 +10,11 @@ import {
 	IconSparkles,
 	IconStars,
 } from "@tabler/icons-react";
+import { colord, extend } from "colord";
+import a11yPlugin from "colord/plugins/a11y";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { DnaHelix } from "@/components/shared";
 import { ROUTES } from "@/constants/routes";
 import { useLatestResult } from "@/features/quiz/client/hooks";
 import type { GeneProfile } from "@/features/quiz/types";
@@ -19,23 +22,24 @@ import { fireDnaConfetti } from "@/lib/confetti";
 import { playSfx } from "@/lib/sound";
 import classes from "./ResultScreen.module.css";
 
-// Tính độ sáng tương đối của mã màu #RRGGBB để tự chọn chữ tối trên nền Vàng (#FDD835)
-function isLightHex(hex: string): boolean {
-	const clean = hex.replace("#", "").trim();
-	if (clean.length !== 6) return false;
-	const r = parseInt(clean.slice(0, 2), 16) / 255;
-	const g = parseInt(clean.slice(2, 4), 16) / 255;
-	const b = parseInt(clean.slice(4, 6), 16) / 255;
-	const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-	return luminance > 0.62;
+extend([a11yPlugin]);
+
+// Hạ dần độ sáng tới khi chữ trắng trên nền này (hoặc chữ màu này trên nền trắng) đủ tương phản 4.5:1
+function darkenUntilReadable(hex: string): string {
+	let color = colord(hex);
+	while (color.contrast("#ffffff") < 4.5) color = color.darken(0.03);
+	return color.toHex();
 }
 
+// Màu gen do admin nhập nên chữ trên nền màu phải tự chọn: đậm vừa trở lên dùng chữ trắng, sáng (vàng, cam) dùng chữ tối
 function geneCssVars(hex: string, index = 0): CSSProperties {
-	const light = isLightHex(hex);
+	const readable = darkenUntilReadable(hex);
+	const whiteInk = colord(hex).contrast("#ffffff") >= 3;
 	return {
 		"--gene-color": hex,
-		"--gene-ink": light ? "#1f1900" : "#ffffff",
-		"--gene-accent": light ? "#b28704" : hex,
+		"--gene-panel": whiteInk ? readable : hex,
+		"--gene-ink": whiteInk ? "#ffffff" : "#1f1900",
+		"--gene-accent": readable,
 		"--card-index": index,
 	} as CSSProperties;
 }
@@ -93,9 +97,20 @@ export function ResultScreen() {
 	const scoreByGeneId = new Map(result.bang_xep_hang.map((item) => [item.id_mau_gen, item.diem]));
 	const displayGenes = result.loai_ket_qua === "da_sac" ? result.genes : topGenes;
 	const comboTitle = topGenes.map((g) => t("geneShort", { color: g.ten_mau })).join(" × ");
+	const isSingle = displayGenes.length === 1;
 
 	return (
-		<div className={classes.screen}>
+		<div
+			className={classes.screen}
+			style={
+				{
+					"--tint-first": displayGenes[0]?.ma_hex,
+					"--tint-second": displayGenes[1]?.ma_hex ?? displayGenes[0]?.ma_hex,
+				} as CSSProperties
+			}
+		>
+			<div className={classes.ambient} aria-hidden="true" />
+
 			{/* Thanh chúc mừng đầu trang */}
 			<header className={classes.header}>
 				<div className={classes.headerIdentity}>
@@ -123,25 +138,13 @@ export function ResultScreen() {
 
 			{/* Khối tóm tắt khi kết quả là DNA kết hợp (2 gen), đồng hạng (3–5 gen), hoặc DNA đa sắc (6 gen) */}
 			{result.loai_ket_qua !== "don" && (
-				<section
-					className={classes.summaryBanner}
-					data-kind={result.loai_ket_qua}
-					style={
-						{
-							"--combo-first": topGenes[0]?.ma_hex ?? "#1E4FA3",
-							"--combo-second": topGenes[1]?.ma_hex ?? "#E53935",
-						} as CSSProperties
-					}
-				>
-					<div className={classes.summarySwatches} aria-hidden="true">
-						{displayGenes.map((gene) => (
-							<span
-								key={gene.id_mau_gen}
-								className={classes.summarySwatch}
-								style={{ backgroundColor: gene.ma_hex }}
-							/>
-						))}
-					</div>
+				<section className={classes.summaryBanner}>
+					<DnaHelix
+						className={classes.summaryHelix}
+						axis="x"
+						colors={displayGenes.map((gene) => gene.ma_hex)}
+						rungs={18}
+					/>
 					<span className={classes.kindBadge}>
 						{result.loai_ket_qua === "ket_hop"
 							? t("kindDualBadge")
@@ -163,7 +166,7 @@ export function ResultScreen() {
 			)}
 
 			{/* Thẻ hồ sơ chi tiết của từng mã gen nổi bật */}
-			<section className={classes.geneGrid} data-single={displayGenes.length === 1 || undefined}>
+			<section className={classes.geneGrid} data-single={isSingle || undefined}>
 				{displayGenes.map((gene, idx) => {
 					const diem = scoreByGeneId.get(gene.id_mau_gen) ?? 0;
 					return (
@@ -172,51 +175,57 @@ export function ResultScreen() {
 							className={classes.geneCard}
 							style={geneCssVars(gene.ma_hex, idx)}
 						>
-							<div className={classes.geneCardGlow} aria-hidden="true" />
-
-							<div className={classes.geneCardTop}>
-								<span className={classes.geneBadge}>
-									<span className={classes.geneDot} />
-									{result.loai_ket_qua === "don"
-										? t("kindSingleBadge")
-										: t("geneShort", { color: gene.ten_mau })}
-								</span>
-								<span className={classes.scorePill}>
-									{t("scoreBadge", { score: diem, total: totalPoints })}
-								</span>
+							<div className={classes.genePanel}>
+								{isSingle && (
+									<DnaHelix
+										className={classes.panelHelix}
+										colors={["var(--gene-ink)"]}
+										rungs={15}
+									/>
+								)}
+								<div className={classes.genePanelTop}>
+									{isSingle && <span className={classes.geneBadge}>{t("kindSingleBadge")}</span>}
+									<span className={classes.scorePill}>
+										{t("scoreBadge", { score: diem, total: totalPoints })}
+									</span>
+								</div>
+								<Title order={isSingle ? 1 : 2} className={classes.geneTitle}>
+									<span className={classes.geneName}>
+										{t("geneShort", { color: gene.ten_mau })}
+									</span>
+									<span className={classes.geneRole}>{gene.ten_ma_gen}</span>
+								</Title>
 							</div>
 
-							<Title order={result.loai_ket_qua === "don" ? 1 : 2} className={classes.geneTitle}>
-								{t("geneHeading", { color: gene.ten_mau, title: gene.ten_ma_gen })}
-							</Title>
-
-							{gene.tu_khoa.length > 0 && (
-								<div className={classes.keywords} aria-label={t("keywordsLabel")}>
-									{gene.tu_khoa.map((kw) => (
-										<span key={kw} className={classes.keywordChip}>
-											{kw}
-										</span>
-									))}
-								</div>
-							)}
-
-							<Text className={classes.geneMeaning}>{gene.y_nghia}</Text>
-
-							<div className={classes.geneDetails}>
-								<div className={classes.detailBox}>
-									<div className={classes.detailLabel}>
-										<IconCompass size={17} stroke={2.1} />
-										<span>{t("fieldsLabel")}</span>
+							<div className={classes.geneBody}>
+								{gene.tu_khoa.length > 0 && (
+									<div className={classes.keywords} aria-label={t("keywordsLabel")}>
+										{gene.tu_khoa.map((kw) => (
+											<span key={kw} className={classes.keywordChip}>
+												{kw}
+											</span>
+										))}
 									</div>
-									<Text className={classes.detailContent}>{gene.linh_vuc}</Text>
-								</div>
+								)}
 
-								<div className={classes.detailBox}>
-									<div className={classes.detailLabel}>
-										<IconBriefcase size={17} stroke={2.1} />
-										<span>{t("skillsLabel")}</span>
+								<Text className={classes.geneMeaning}>{gene.y_nghia}</Text>
+
+								<div className={classes.geneDetails}>
+									<div className={classes.detailBox}>
+										<div className={classes.detailLabel}>
+											<IconCompass size={17} stroke={2.1} />
+											<span>{t("fieldsLabel")}</span>
+										</div>
+										<Text className={classes.detailContent}>{gene.linh_vuc}</Text>
 									</div>
-									<Text className={classes.detailContent}>{gene.ky_nang}</Text>
+
+									<div className={classes.detailBox}>
+										<div className={classes.detailLabel}>
+											<IconBriefcase size={17} stroke={2.1} />
+											<span>{t("skillsLabel")}</span>
+										</div>
+										<Text className={classes.detailContent}>{gene.ky_nang}</Text>
+									</div>
 								</div>
 							</div>
 						</article>
@@ -241,7 +250,7 @@ export function ResultScreen() {
 							const gene = geneMap.get(item.id_mau_gen);
 							const hex = gene?.ma_hex ?? "#1E4FA3";
 							const isTop = topSet.has(item.id_mau_gen);
-							const barWidth = Math.max((item.diem / maxPoints) * 100, 6);
+							const barWidth = (item.diem / maxPoints) * 100;
 
 							return (
 								<div

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { OPTION_LETTERS } from "@/constants/app";
 
 // PATCH /api/admin/students/[mssv]: khoá (true) hoặc mở (false) tài khoản
 export const studentLockSchema = z.object({ bi_khoa: z.boolean() });
@@ -39,8 +40,7 @@ export const saveQuestionSchema = z.object({
 	dang_bat: z.boolean().default(true),
 	dap_an: z
 		.array(questionOptionSchema)
-		.min(2, "Câu hỏi phải có ít nhất 2 phương án")
-		.max(6, "Tối đa 6 phương án")
+		.length(OPTION_LETTERS.length, "Câu hỏi phải có đúng 4 phương án")
 		.refine(
 			(opts) => {
 				const geneIds = opts.map((o) => o.id_mau_gen);
@@ -56,6 +56,10 @@ export const saveQuestionSchema = z.object({
 
 export type SaveQuestionInput = z.infer<typeof saveQuestionSchema>;
 export type QuestionOptionInput = z.infer<typeof questionOptionSchema>;
+
+// PUT /api/admin/settings: cài đặt bài trắc nghiệm trong bảng cai_dat
+export const quizSettingsSchema = z.object({ cho_lam_lai: z.boolean() });
+export type QuizSettings = z.infer<typeof quizSettingsSchema>;
 
 // PATCH /api/admin/questions/[id]/status: bật hoặc tắt câu hỏi
 export const questionStatusSchema = z.object({ dang_bat: z.boolean() });

@@ -5,7 +5,8 @@
 	flex: 1;
 	flex-direction: column;
 	gap: 16px;
-	min-height: 0;
+	/* Trang có thêm khối thống kê phía trên: giữ bảng đủ cao để thấy vài dòng, phần dư thì cuộn trang */
+	min-height: 520px;
 }
 
 /* Chế độ phóng to toàn màn hình */
@@ -13,6 +14,7 @@
 	position: fixed;
 	inset: 0;
 	z-index: 160;
+	min-height: 0;
 	padding: 20px 24px;
 	background: var(--mantine-color-body);
 	height: 100dvh;

@@ -16,6 +16,7 @@ export const QUERY_KEYS = {
 		QUESTIONS: ["admin", "questions"],
 		QUESTION_DETAIL: (id: number) => ["admin", "questions", id] as const,
 		RESULTS: ["admin", "results"],
+		SETTINGS: ["admin", "settings"],
 		SOUND: ["admin", "sound"],
 	},
 } as const;

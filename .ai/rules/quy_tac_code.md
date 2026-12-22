@@ -23,7 +23,7 @@ AI **tự đọc** các file trong cột "Đọc thêm" theo đúng loại việ
 | `src/features/` | Mỗi tính năng một lát cắt: `server/` (truy vấn CSDL, ghi dữ liệu), `client/` (hook TanStack Query), `schema.ts` (Zod) |
 | `src/lib/` | Tiện ích thuần: chấm điểm, phiên đăng nhập, kết nối CSDL, QueryClient, âm thanh |
 | `src/constants/` | `ROUTES`, `API_ENDPOINTS`, `QUERY_KEYS`, `ASSETS`, cấu hình chung (`APP`) |
-| `src/mock-data/` | Dữ liệu mẫu (prototype) dùng khi chưa có nội dung thật: màu gen, câu hỏi, đáp án, điểm. Không đưa dữ liệu tạm vào CSDL |
+| `src/mock-data/` | Dữ liệu mẫu (prototype) khi chưa có nội dung thật. Hiện đã xoá vì mọi màn đọc CSDL; chỉ tạo lại khi cần dữ liệu tạm |
 | `supabase/` | `migrations/` (đánh số tăng dần), `seed.sql` |
 | `public/` | Âm thanh, icon, ảnh tĩnh |
 
@@ -44,6 +44,7 @@ AI **tự đọc** các file trong cột "Đọc thêm" theo đúng loại việ
 | Backend: thêm/sửa API, cache, prefetch SSR | Mục 4 và 5 của file này, `.ai/system/kien_truc.md` mục 5, `src/constants/query-keys.ts` |
 | Giao diện sinh viên (màn chào, làm bài, kết quả) | `.ai/skills/design-taste-frontend/SKILL.md`, mục 0.3 |
 | Giao diện trang quản trị | `.ai/skills/minimalist-ui/SKILL.md`, mục 0.3, `src/components/admin/` (`AdminDataTable`, `AdminRowActions`, `AdminDetailModal`) |
+| Cách dùng hệ thống theo từng vai trò, vận hành, checklist triển lãm (sửa tính năng thì sửa cả file này) | `docs/huong-dan-su-dung.md` |
 | Rà soát, nâng cấp giao diện đã có | `.ai/skills/redesign-existing-projects/SKILL.md`, mục 0.3 |
 
 ### 0.3. Khi skill thiết kế mâu thuẫn với luật dự án

@@ -4,7 +4,7 @@ import { createAdminQuestion } from "@/features/admin/server/mutations";
 import { listAdminQuestions } from "@/features/admin/server/queries";
 import { isAdmin } from "@/lib/session";
 
-export async function GET(_request: Request) {
+export async function GET() {
 	if (!(await isAdmin())) return NextResponse.json({ message: "Chưa đăng nhập" }, { status: 401 });
 
 	try {

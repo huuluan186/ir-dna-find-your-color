@@ -1,4 +1,5 @@
 .screen {
+	position: relative;
 	flex: 1;
 	min-height: 0;
 	width: 100%;
@@ -10,6 +11,20 @@
 	row-gap: clamp(8px, 2dvh, 18px);
 }
 
+/* Chuỗi DNA 6 màu chạy chéo sau nội dung, tràn khỏi mép màn hình */
+.helix {
+	--helix-amp: clamp(56px, 6.4vw, 92px);
+	--helix-dot: clamp(18px, 2vw, 28px);
+
+	position: absolute;
+	z-index: -1;
+	top: -14dvh;
+	left: 52%;
+	width: 0;
+	height: 128dvh;
+	transform: rotate(18deg);
+}
+
 .intro {
 	display: contents;
 }
@@ -19,7 +34,7 @@
 	grid-row: 1;
 	align-self: center;
 	min-height: 42px;
-	padding-right: 140px;
+	white-space: nowrap;
 }
 
 .brandMark {
@@ -71,7 +86,7 @@
 }
 
 .eyebrow {
-	color: var(--mantine-color-dna-6);
+	color: light-dark(var(--mantine-color-dna-6), var(--mantine-color-dna-3));
 	font-size: 0.6875rem;
 	font-weight: 800;
 	letter-spacing: 0.18em;
@@ -85,12 +100,12 @@
 }
 
 .title span {
-	color: var(--mantine-color-dna-6);
+	color: light-dark(var(--mantine-color-dna-6), var(--mantine-color-dna-3));
 }
 
 .description {
 	max-width: 32ch;
-	color: var(--mantine-color-dimmed);
+	color: light-dark(#475569, #cbd5e1);
 	font-size: clamp(0.9375rem, min(1.4vw, 2.2dvh), 1.125rem);
 	line-height: 1.6;
 }
@@ -119,14 +134,30 @@
 		gap: 0;
 	}
 
+	.station {
+		letter-spacing: 0.04em;
+	}
+
 	.identity {
 		order: 0;
 		flex: none;
+		align-self: stretch;
 	}
 
-	/* Đẩy cụm tiêu đề + form vào chính giữa khoảng trống còn lại của màn hình */
+	/* Chuỗi DNA vắt ngang phần trên, tiêu đề và nút đăng nhập dồn xuống dưới cho dễ bấm bằng ngón cái */
+	.helix {
+		--helix-amp: clamp(34px, 6dvh, 52px);
+		--helix-dot: clamp(13px, 2.2dvh, 18px);
+
+		top: calc(24dvh - 70vw);
+		left: 50%;
+		height: 140vw;
+		transform: rotate(76deg);
+	}
+
 	.hero {
 		order: 1;
+		align-self: stretch;
 		margin-top: auto;
 		margin-bottom: clamp(12px, 2.4dvh, 24px);
 		gap: clamp(6px, 1.4dvh, 12px);
@@ -145,7 +176,12 @@
 
 	.formColumn {
 		order: 2;
-		margin-bottom: auto;
+	}
+}
+
+@media (max-width: 48em) and (max-height: 600px) {
+	.helix {
+		display: none;
 	}
 }
 

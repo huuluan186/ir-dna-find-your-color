@@ -18,10 +18,11 @@ export const SESSION = {
 	OAUTH_STATE_MAX_AGE_SECONDS: 10 * 60,
 } as const;
 
-// Khoá localStorage của trình duyệt
+// Khoá localStorage của trình duyệt (QUIZ_PROGRESS nằm trong sessionStorage)
 export const STORAGE_KEYS = {
 	LOCALE: "ir-dna-locale",
 	MUTED: "ir-dna-muted",
+	QUIZ_PROGRESS: "ir-dna-quiz-progress",
 } as const;
 
 // Cấu hình mặc định cho trang tạo & in mã QR trạm triển lãm

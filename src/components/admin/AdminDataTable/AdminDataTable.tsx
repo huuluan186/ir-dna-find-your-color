@@ -179,18 +179,25 @@ export function AdminDataTable<T, K extends string = string>({
 
 	const keyword = useMemo(() => normalizeSearch(search), [search]);
 
+	// Bỏ dấu cả bảng một lần khi bắt đầu tìm, các lần gõ sau chỉ so chuỗi
+	const isSearching = keyword !== "";
+	const searchTexts = useMemo(
+		() =>
+			isSearching && searchFields
+				? data.map((row) => normalizeSearch(searchFields(row).filter(Boolean).join("\n")))
+				: null,
+		[data, isSearching, searchFields]
+	);
+
 	// Lọc rồi sắp xếp ngay trên trình duyệt, không gọi lại API
 	const visible = useMemo(() => {
-		const filtered =
-			keyword && searchFields
-				? data.filter((row) => matchesSearch(keyword, ...searchFields(row)))
-				: data;
+		const filtered = searchTexts ? data.filter((_, i) => searchTexts[i].includes(keyword)) : data;
 		if (!sort) return filtered;
 		const activeCol = columns.find((col) => col.key === sort.key);
 		const getValue = activeCol?.sortValue;
 		if (!getValue) return filtered;
 		return [...filtered].sort((a, b) => compareValues(getValue(a), getValue(b), sort.direction));
-	}, [data, keyword, searchFields, sort, columns]);
+	}, [data, keyword, searchTexts, sort, columns]);
 
 	function toggleSort(key: K) {
 		setSort((current) =>

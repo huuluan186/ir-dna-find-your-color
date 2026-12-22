@@ -28,6 +28,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 		const message = parsed.data.dang_bat ? "Đã bật câu hỏi" : "Đã tạm ẩn câu hỏi";
 		return NextResponse.json({ ...updated, message });
 	} catch (error) {
+		if (error instanceof Error && error.message === "QUESTION_INCOMPLETE") {
+			return NextResponse.json(
+				{ message: "Câu hỏi phải có đủ 4 phương án đã gán mã gen mới bật được" },
+				{ status: 409 }
+			);
+		}
 		console.error("Đổi trạng thái câu hỏi thất bại:", error);
 		return NextResponse.json({ message: "Lỗi hệ thống, vui lòng thử lại sau" }, { status: 500 });
 	}

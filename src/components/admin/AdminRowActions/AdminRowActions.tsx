@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { ActionIcon, Button, Group, Modal, Text, Tooltip, type MantineColor } from "@mantine/core";
 import { IconAlertTriangle, IconEdit, IconEye, IconTrash } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
-import classes from "./AdminRowActions.module.css";
 
 export type AdminIconActionProps = {
 	label: string;

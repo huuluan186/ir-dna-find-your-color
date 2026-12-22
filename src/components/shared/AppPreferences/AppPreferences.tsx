@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { ActionIcon, Group, SegmentedControl, Tooltip, useMantineColorScheme } from "@mantine/core";
+import { useMounted } from "@mantine/hooks";
 import { IconMoon, IconSun, IconVolume, IconVolumeOff } from "@tabler/icons-react";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { APP, STORAGE_KEYS } from "@/constants/app";
@@ -40,7 +41,8 @@ function PreferencesContent({
 }) {
 	const t = useTranslations("preferences");
 	const { colorScheme, setColorScheme } = useMantineColorScheme();
-	const isDark = colorScheme === "dark";
+	// Server luôn dựng giao diện sáng: chờ mount mới đổi icon, tránh lệch hydrate khi đã chọn giao diện tối
+	const isDark = useMounted() && colorScheme === "dark";
 	const themeLabel = isDark ? t("switchToLight") : t("switchToDark");
 	// Nút bật/tắt tiếng chỉ hiện ở trang sinh viên (nơi có nhạc nền)
 	const sound = useSyncExternalStore(subscribeSound, getSoundState, getServerSoundState);

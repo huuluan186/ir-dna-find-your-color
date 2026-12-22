@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Text } from "@mantine/core";
+import { Text } from "@mantine/core";
 import { useTranslations } from "next-intl";
 import { AdminFieldset, AdminReadonlyGrid } from "@/components/admin/AdminDetailModal";
 import type { AdminQuestionRow } from "@/features/admin/types";

@@ -8,6 +8,26 @@
 	padding-bottom: 16px;
 }
 
+/* Nền trang ngả theo màu gen của sinh viên */
+.ambient {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		radial-gradient(
+			ellipse 70% 60% at 0% 0%,
+			color-mix(in srgb, var(--tint-first) 30%, transparent),
+			transparent
+		),
+		radial-gradient(
+			ellipse 70% 60% at 100% 100%,
+			color-mix(in srgb, var(--tint-second) 26%, transparent),
+			transparent
+		);
+	animation: fade-in 1.2s ease both;
+}
+
 .header {
 	display: flex;
 	flex-wrap: wrap;
@@ -15,20 +35,35 @@
 	justify-content: space-between;
 	gap: 14px;
 	animation: slide-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+	/* Điện thoại: tên trạm nằm ngang hàng cụm nút góc phải, MSSV và nút pháo hoa chung một hàng */
+	@media (max-width: 48em) {
+		gap: 10px;
+		margin-top: -46px;
+	}
 }
 
 .headerIdentity {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+
+	@media (max-width: 48em) {
+		display: contents;
+	}
 }
 
 .station {
-	color: var(--mantine-color-dna-6);
+	color: light-dark(var(--mantine-color-dna-6), var(--mantine-color-dna-3));
 	font-size: 0.75rem;
 	font-weight: 800;
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
+
+	@media (max-width: 48em) {
+		width: 100%;
+		margin-bottom: 14px;
+	}
 }
 
 .studentMeta {
@@ -36,6 +71,10 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
+
+	@media (max-width: 48em) {
+		display: contents;
+	}
 }
 
 .celebrationPill {
@@ -59,7 +98,7 @@
 	font-size: 0.78rem;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
-	color: var(--mantine-color-dimmed);
+	color: light-dark(#475569, #cbd5e1);
 	background: light-dark(rgb(255 255 255 / 72%), rgb(255 255 255 / 7%));
 	border: 1px solid light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 10%));
 }
@@ -77,45 +116,35 @@
 	}
 }
 
-/* Khối tóm tắt khi hoà điểm (DNA kết hợp / Đồng hạng / DNA đa sắc) */
+/* Khối tóm tắt khi hoà điểm (DNA kết hợp / Đồng hạng / DNA đa sắc): chuỗi DNA mang đúng các màu dẫn đầu */
 .summaryBanner {
 	position: relative;
 	overflow: hidden;
-	padding: clamp(22px, 3.2vw, 32px);
-	border-radius: 26px;
-	border: 1.5px solid light-dark(rgb(30 79 163 / 16%), rgb(255 255 255 / 14%));
-	background:
-		radial-gradient(
-			circle at 12% 18%,
-			color-mix(in srgb, var(--combo-first, #1e4fa3) 20%, transparent),
-			transparent 52%
-		),
-		radial-gradient(
-			circle at 88% 82%,
-			color-mix(in srgb, var(--combo-second, #e53935) 20%, transparent),
-			transparent 52%
-		),
-		light-dark(rgb(255 255 255 / 88%), rgb(15 23 40 / 88%));
-	backdrop-filter: blur(16px);
+	padding: clamp(22px, 3.2vw, 36px);
+	border-radius: 28px;
+	background: light-dark(#ffffff, #0e1626);
+	box-shadow: 0 20px 48px -24px light-dark(rgb(30 79 163 / 30%), rgb(0 0 0 / 60%));
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: 10px;
+	gap: 12px;
 	animation: slide-up 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
 }
 
-.summarySwatches {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
+.summaryHelix {
+	--helix-amp: 30px;
+	--helix-dot: 13px;
 
-.summarySwatch {
-	width: 18px;
-	height: 18px;
-	border-radius: 50%;
-	border: 2px solid light-dark(#ffffff, #0b1220);
-	box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+	width: 100%;
+	height: 92px;
+	margin-bottom: 6px;
+
+	@media (min-width: 52em) {
+		--helix-amp: 40px;
+		--helix-dot: 18px;
+
+		height: 124px;
+	}
 }
 
 .kindBadge {
@@ -127,8 +156,8 @@
 	font-weight: 800;
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
-	color: var(--mantine-color-white);
-	background: linear-gradient(135deg, var(--combo-first, #1e4fa3), var(--combo-second, #e53935));
+	color: light-dark(#ffffff, #0e1626);
+	background: light-dark(#0e1626, #ffffff);
 }
 
 .summaryTitle {
@@ -160,96 +189,152 @@
 }
 
 .geneCard {
-	position: relative;
 	overflow: hidden;
-	padding: clamp(22px, 3.4vw, 36px);
 	border-radius: 28px;
-	border: 1.5px solid color-mix(in srgb, var(--gene-color) 38%, transparent);
-	background: light-dark(rgb(255 255 255 / 90%), rgb(14 22 38 / 90%));
-	backdrop-filter: blur(16px);
-	box-shadow:
-		0 20px 48px -20px color-mix(in srgb, var(--gene-color) 32%, transparent),
-		0 4px 16px -4px rgb(0 0 0 / 6%);
+	background: light-dark(#ffffff, #0e1626);
+	box-shadow: 0 24px 56px -24px color-mix(in srgb, var(--gene-color) 55%, transparent);
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
 	animation: card-pop 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 	animation-delay: calc(0.08s + var(--card-index, 0) * 90ms);
-	transition:
-		transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-		box-shadow 0.24s ease;
+}
 
-	&:hover {
-		transform: translateY(-3px);
-		box-shadow:
-			0 26px 56px -18px color-mix(in srgb, var(--gene-color) 42%, transparent),
-			0 6px 20px -4px rgb(0 0 0 / 10%);
+/* Mảng màu của gen, loang ra từ góc dưới khi mở kết quả */
+.genePanel {
+	position: relative;
+	overflow: hidden;
+	padding: clamp(20px, 2.6vw, 28px);
+	background: var(--gene-panel);
+	color: var(--gene-ink);
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 28px;
+	animation: panel-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+	animation-delay: calc(0.15s + var(--card-index, 0) * 90ms);
+}
+
+@keyframes panel-reveal {
+	from {
+		clip-path: circle(0% at 12% 100%);
+	}
+	to {
+		clip-path: circle(150% at 12% 100%);
 	}
 }
 
-.geneCardGlow {
-	position: absolute;
-	top: -70px;
-	right: -70px;
-	width: 240px;
-	height: 240px;
-	border-radius: 50%;
-	background: radial-gradient(
-		circle,
-		color-mix(in srgb, var(--gene-color) 28%, transparent) 0%,
-		transparent 70%
-	);
-	pointer-events: none;
-}
-
-.geneCardTop {
+.genePanelTop {
+	position: relative;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 10px;
+	gap: 8px;
 }
 
 .geneBadge {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	padding: 6px 14px;
-	border-radius: 99px;
-	background: var(--gene-color);
-	color: var(--gene-ink);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	font-weight: 800;
 	letter-spacing: 0.1em;
-	text-transform: uppercase;
-	box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--gene-color) 55%, transparent);
-}
-
-.geneDot {
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--gene-ink);
-	opacity: 0.85;
 }
 
 .scorePill {
-	display: inline-flex;
-	align-items: center;
 	padding: 5px 12px;
 	border-radius: 99px;
 	font-size: 0.8125rem;
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
-	color: light-dark(var(--gene-accent), var(--mantine-color-white));
-	background: color-mix(in srgb, var(--gene-color) 16%, transparent);
-	border: 1px solid color-mix(in srgb, var(--gene-color) 32%, transparent);
+	background: color-mix(in srgb, var(--gene-ink) 14%, transparent);
 }
 
 .geneTitle {
-	font-size: clamp(1.6rem, 3.5vw, 2.35rem);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
 	letter-spacing: -0.03em;
-	line-height: 1.16;
+}
+
+.geneName {
+	font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+	line-height: 1.05;
+}
+
+.geneRole {
+	font-size: clamp(1.05rem, 1.7vw, 1.25rem);
+	font-weight: 700;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+}
+
+.geneBody {
+	flex: 1;
+	padding: clamp(20px, 2.8vw, 32px);
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+/* Một gen dẫn đầu: mảng màu lớn làm nhân vật chính, laptop chia đôi hai cột */
+.geneGrid[data-single] {
+	.genePanel {
+		min-height: clamp(300px, 46dvh, 380px);
+		padding: clamp(22px, 3vw, 36px);
+	}
+
+	.geneName {
+		font-size: clamp(3.25rem, 15vw, 4.5rem);
+		line-height: 0.95;
+		letter-spacing: -0.06em;
+	}
+
+	.geneRole {
+		font-size: clamp(1.25rem, 2vw, 1.5rem);
+	}
+
+	@media (min-width: 52em) {
+		.geneCard {
+			flex-direction: row;
+		}
+
+		.genePanel {
+			flex: 0 0 46%;
+			min-height: 460px;
+		}
+
+		.geneName {
+			font-size: clamp(4rem, 7.4vw, 5.75rem);
+		}
+
+		.geneBody {
+			justify-content: center;
+			gap: 22px;
+		}
+
+		.geneDetails {
+			margin-top: 0;
+		}
+	}
+}
+
+.panelHelix {
+	--helix-amp: 58px;
+	--helix-dot: 17px;
+
+	position: absolute;
+	top: -8%;
+	right: 74px;
+	height: 116%;
+	width: 0;
+	opacity: 0.34;
+	transform: rotate(16deg);
+
+	@media (min-width: 52em) {
+		--helix-amp: 74px;
+		--helix-dot: 21px;
+
+		right: 104px;
+	}
 }
 
 .keywords {
@@ -477,7 +562,7 @@
 	font-weight: 800;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
-	color: var(--mantine-color-dna-6);
+	color: light-dark(var(--mantine-color-dna-6), var(--mantine-color-dna-3));
 }
 
 .closingQuote {
@@ -521,6 +606,12 @@
 	font-size: 0.9375rem;
 }
 
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
 @keyframes slide-up {
 	from {
 		opacity: 0;
@@ -536,17 +627,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.ambient,
 	.header,
 	.summaryBanner,
 	.geneCard,
+	.genePanel,
 	.rankingCard,
 	.closingCard,
 	.rankingFill {
 		animation: none;
 	}
 
-	.fireworksBtn,
-	.geneCard {
+	.fireworksBtn {
 		transition: none;
 	}
 }

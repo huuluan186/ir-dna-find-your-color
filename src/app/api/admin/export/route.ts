@@ -21,29 +21,26 @@ function normalizeText(value: string) {
 }
 
 function escapeCsvCell(value: string | number | null | undefined): string {
-	const str = value == null ? "" : String(value);
+	let str = value == null ? "" : String(value);
+	// Họ tên lấy từ tài khoản Microsoft: chặn Excel hiểu ô bắt đầu bằng = + - @ là công thức
+	if (typeof value === "string" && /^[=+\-@\t\r]/.test(str)) str = `'${str}`;
 	if (/[",\r\n]/.test(str)) {
 		return `"${str.replace(/"/g, '""')}"`;
 	}
 	return str;
 }
 
-function formatDateTimeVn(iso: string): string {
-	try {
-		return new Intl.DateTimeFormat("vi-VN", {
-			timeZone: "Asia/Ho_Chi_Minh",
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			hour: "2-digit",
-			minute: "2-digit",
-			second: "2-digit",
-			hour12: false,
-		}).format(new Date(iso));
-	} catch {
-		return iso;
-	}
-}
+// Tạo một lần dùng chung: dựng DateTimeFormat cho từng dòng chậm hơn khoảng 40 lần
+const VN_DATE_TIME = new Intl.DateTimeFormat("vi-VN", {
+	timeZone: "Asia/Ho_Chi_Minh",
+	year: "numeric",
+	month: "2-digit",
+	day: "2-digit",
+	hour: "2-digit",
+	minute: "2-digit",
+	second: "2-digit",
+	hour12: false,
+});
 
 export async function GET(request: Request) {
 	if (!(await isAdmin())) return NextResponse.json({ message: "Chưa đăng nhập" }, { status: 401 });
@@ -112,7 +109,7 @@ export async function GET(request: Request) {
 				KIND_LABELS[row.loai_ket_qua] ?? row.loai_ket_qua,
 				topGenesText,
 				...colors.map((c) => pointByColor.get(c.id_mau_gen) ?? 0),
-				formatDateTimeVn(row.created_at),
+				VN_DATE_TIME.format(new Date(row.created_at)),
 			];
 
 			lines.push(cells.map(escapeCsvCell).join(","));

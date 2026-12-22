@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { redirect } from "next/navigation";
-import { StudentFrame } from "@/components/shared";
+import { StudentFrame, StudentLoading } from "@/components/shared";
 import { ResultScreen } from "@/components/student";
 import { QUERY_KEYS } from "@/constants/query-keys";
 import { ROUTES } from "@/constants/routes";
@@ -14,7 +14,7 @@ import { getStudentSession } from "@/lib/session";
 export default function ResultPage() {
 	return (
 		<StudentFrame>
-			<Suspense fallback={null}>
+			<Suspense fallback={<StudentLoading />}>
 				<ResultGate />
 			</Suspense>
 		</StudentFrame>
@@ -27,7 +27,7 @@ async function ResultGate() {
 	const student = session ? await findStudent(session.mssv) : null;
 	if (!student || student.bi_khoa) redirect(ROUTES.HOME);
 
-	const result = await getLatestQuizResult(student.mssv);
+	const result = await getLatestQuizResult(student);
 	if (!result) redirect(ROUTES.QUIZ);
 
 	const queryClient = getQueryClient();

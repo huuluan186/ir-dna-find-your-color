@@ -3,6 +3,7 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { AdminSkeleton, QuestionTable } from "@/components/admin";
 import { QUERY_KEYS } from "@/constants/query-keys";
 import { listAdminColors, listAdminQuestions } from "@/features/admin/server/queries";
+import { getRetakeAllowed } from "@/features/quiz/server/queries";
 import { getQueryClient } from "@/lib/query-client";
 
 export default function AdminQuestionsPage() {
@@ -24,6 +25,10 @@ async function QuestionsPrefetch() {
 		queryClient.prefetchQuery({
 			queryKey: QUERY_KEYS.ADMIN.COLORS,
 			queryFn: listAdminColors,
+		}),
+		queryClient.prefetchQuery({
+			queryKey: QUERY_KEYS.ADMIN.SETTINGS,
+			queryFn: async () => ({ cho_lam_lai: await getRetakeAllowed() }),
 		}),
 	]);
 

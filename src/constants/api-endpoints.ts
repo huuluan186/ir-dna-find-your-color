@@ -23,6 +23,7 @@ export const API_ENDPOINTS = {
 		RESULTS: "/api/admin/results",
 		RESULT_DETAIL: (id: number) => `/api/admin/results/${id}`,
 		EXPORT: "/api/admin/export",
+		SETTINGS: "/api/admin/settings",
 		SOUND: "/api/admin/sound",
 		SOUND_UPLOADS: "/api/admin/sound/uploads",
 		SOUND_UPLOAD: (id: number) => `/api/admin/sound/uploads/${id}`,

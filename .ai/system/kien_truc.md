@@ -17,22 +17,22 @@ flowchart TB
 
 	subgraph Vercel["Vercel - Next.js app"]
 		direction TB
-		subgraph UI["Giao diện: React + Mantine + Motion + Howler + TanStack Query"]
-			P1["/ Màn chào + đăng ký / đăng nhập"]
+		subgraph UI["Giao diện: React + Mantine + CSS animation + Howler + TanStack Query"]
+			P1["/ Màn chào + đăng nhập Microsoft"]
 			P2["/quiz Làm bài"]
 			P3["/result Kết quả"]
 			P4["/admin/* Quản trị"]
 		end
 		subgraph SRV["Server: Route Handlers /api/* (Vertical Slice)"]
-			F1["features/auth<br/>phiên SV, phiên admin"]
+			F1["features/auth<br/>phiên SV (Microsoft), phiên admin"]
 			F2["features/quiz<br/>lấy đề (bỏ điểm), nộp bài"]
 			F3["lib/scoring.ts<br/>CHẤM ĐIỂM (hàm thuần)"]
-			F4["features/admin<br/>CRUD màu, câu hỏi, thống kê, CSV"]
+			F4["features/admin<br/>CRUD màu, câu hỏi, cài đặt, thống kê, CSV"]
 		end
-		MW["middleware.ts<br/>chặn /admin, /quiz, /result"]
+		MW["proxy.ts<br/>chặn /admin/*, /api/admin/*"]
 	end
 
-	DB[("Supabase Postgres<br/>7 bảng, RLS chặn mọi truy cập công khai")]
+	DB[("Supabase Postgres<br/>8 bảng, RLS chặn mọi truy cập công khai")]
 
 	SV -- HTTPS --> MW
 	AD -- HTTPS --> MW
@@ -43,7 +43,7 @@ flowchart TB
 ```
 
 **Nguyên tắc:**
-- Một giao diện responsive cho mọi thiết bị: điện thoại iOS/Android là chính, desktop và tablet dùng được đầy đủ (giao diện sinh viên nằm trong khung ~480px ở giữa màn hình lớn).
+- Một giao diện responsive cho mọi thiết bị: điện thoại iOS/Android là chính, desktop và tablet dùng được đầy đủ (màn chào, làm bài và kết quả có bố cục riêng cho màn hình rộng).
 - Mọi truy cập CSDL đi qua `src/lib/db.ts` bằng service role key (biến môi trường Vercel). RLS bật trên mọi bảng, không có policy cho `anon`.
 - Chấm điểm chạy trên server. Client chỉ gửi danh sách `id_dap_an` đã chọn.
 - Backend chỉ là route handler trong `src/app/api/`, không dùng Server Actions.
@@ -56,22 +56,20 @@ sequenceDiagram
 	autonumber
 	actor SV as Sinh viên
 	participant App as Next.js (server)
+	participant MS as Microsoft Entra ID
 	participant DB as Supabase
 
 	SV->>App: Mở link (quét QR) → /
-	SV->>App: Nhập mã SV
-	App->>DB: Tìm sinh_vien theo mssv
-	alt Đã có
-		App-->>SV: "Chào Nguyễn Văn A" → xác nhận
-	else Chưa có
-		SV->>App: Nhập họ tên
-		App->>DB: Thêm sinh_vien
-	end
+	SV->>App: Bấm "Đăng nhập bằng Microsoft"
+	App->>MS: Chuyển hướng (state + nonce trong cookie ngắn hạn)
+	MS-->>App: /api/auth/microsoft/callback
+	App->>App: Kiểm tra id_token và tên miền email, tách mã SV
+	App->>DB: Thêm hoặc lấy sinh_vien (bị khoá thì dừng)
 	App-->>SV: Cookie phiên (ký bằng SESSION_SECRET)
-	SV->>App: Vào /quiz
-	App->>DB: Lấy cau_hoi + dap_an đang bật (cache)
+	Note over SV,App: Đã có kết quả → /result, chưa có → /quiz
+	App->>DB: Lấy cau_hoi + dap_an đang bật
 	App-->>SV: Bộ đề KHÔNG kèm điểm
-	Note over SV: Làm 12 câu. Đáp án giữ tạm trên máy,<br/>chưa gửi; rớt mạng giữa chừng vẫn làm tiếp được
+	Note over SV: Làm 12 câu. Đáp án giữ ở sessionStorage,<br/>tải lại trang hoặc rớt mạng vẫn làm tiếp được
 	SV->>App: Nộp danh sách id_dap_an
 	App->>DB: Lấy diem_dap_an + mau_gen
 	App->>App: scoring.ts: mỗi đáp án +1 cho gen của nó → gen điểm cao nhất (có thể hoà)
@@ -83,14 +81,16 @@ sequenceDiagram
 
 | Đường dẫn | Ai dùng | Cần phiên | Nội dung |
 | :--- | :--- | :--- | :--- |
-| `/` | Sinh viên | Không | Màn chào, nhập mã SV, họ tên nếu là lần đầu |
+| `/` | Sinh viên | Không | Màn chào, nút đăng nhập Microsoft |
 | `/quiz` | Sinh viên | Phiên SV | Mỗi câu một màn, tiến độ "Câu 3/12", bắt buộc chọn mới qua câu, câu cuối có nút "Xem kết quả IR DNA" |
-| `/result` | Sinh viên | Phiên SV | Hoạt ảnh giải mã → gen nổi bật (hoặc DNA kết hợp / đồng hạng / đa sắc), mỗi gen: tên, màu, 3 từ khoá, mô tả, lĩnh vực gợi ý, kỹ năng phát triển; điểm 6 gen; thông điệp chung; lưu ý tham khảo; làm lại |
+| `/result` | Sinh viên | Phiên SV | Hoạt ảnh giải mã → gen nổi bật (hoặc DNA kết hợp / đồng hạng / đa sắc), mỗi gen: tên, màu, 3 từ khoá, mô tả, lĩnh vực gợi ý, kỹ năng phát triển; điểm 6 gen; thông điệp chung; lưu ý tham khảo; làm lại (nếu `cho_lam_lai` bật) |
 | `/admin/login` | Nhóm | Không | Mật khẩu chung `ADMIN_PASSWORD` |
-| `/admin/mau-gen` | Nhóm | Phiên admin | Sửa 6 mã gen: nội dung và mã màu (chọn bằng `ColorInput`/color picker của Mantine) |
-| `/admin/cau-hoi` | Nhóm | Phiên admin | Câu hỏi, 4 đáp án, mỗi đáp án chọn đúng 1 gen (+1); cảnh báo khi số lần xuất hiện của 6 gen lệch nhau (chuẩn: 8 lần mỗi gen) |
+| `/admin/quan-ly-nguoi-dung` | Nhóm | Phiên admin | Danh sách sinh viên, lịch sử làm bài, khoá/mở tài khoản |
+| `/admin/mau-gen` | Nhóm | Phiên admin | Sửa mã gen: nội dung và mã màu (chọn bằng `ColorInput`/color picker của Mantine) |
+| `/admin/cau-hoi` | Nhóm | Phiên admin | Câu hỏi, 4 đáp án, mỗi đáp án chọn đúng 1 gen (+1); cảnh báo khi số lần xuất hiện của 6 gen lệch nhau (chuẩn: 8 lần mỗi gen); công tắc cho làm lại bài |
 | `/admin/ket-qua` | Nhóm | Phiên admin | Danh sách kết quả, biểu đồ tỉ lệ màu, xuất CSV |
 | `/admin/qr` | Nhóm | Phiên admin | Mã QR của link app, tải PNG/SVG để in |
+| `/admin/am-thanh` | Nhóm | Phiên admin | Nhạc nền, âm lượng, hiệu ứng, tải nhạc lên |
 
 ## 4. THUẬT TOÁN CHẤM ĐIỂM (`src/lib/scoring.ts`)
 
@@ -98,7 +98,7 @@ Theo đúng tài liệu nội dung của nhóm tổ chức (`docs/noi-dung-web.m
 
 ```ts
 score(input: {
-	colorIds: number[]; // 6 gen
+	colorIds: number[]; // các gen đang dùng (chuẩn: 6)
 	questions: { id: number; options: { id: number; colorId: number }[] }[]; // mỗi phương án gán đúng 1 gen
 	selected: number[]; // id_dap_an, mỗi câu đúng 1 đáp án
 }) => {
@@ -112,6 +112,8 @@ score(input: {
 2. **Gen nổi bật:** mọi gen có điểm bằng điểm cao nhất. **Không phá hoà**, không trộn màu.
 3. **Loại kết quả:** 1 gen → `don` (mã gen nổi bật); 2 gen → `ket_hop` ("DNA kết hợp", VD Gen Đỏ × Gen Cam); 3–5 gen → `dong_hang` (hiện tất cả); cả 6 gen bằng điểm → `da_sac` ("DNA đa sắc", kèm câu thông báo trong tài liệu nội dung).
 4. **Kiểm tra đầu vào:** mỗi câu đúng 1 đáp án, id đáp án phải thuộc đề; sai thì báo lỗi để route trả 400.
+5. **Xáo phương án:** `getActiveQuiz(mssv)` xáo thứ tự 4 phương án theo hash của mã SV + id phương án. Mỗi sinh viên một thứ tự, tải lại trang không đổi. Gen luôn đi theo `id_dap_an`, không theo chữ A/B/C/D. Lý do: trong bộ đề gốc Gen Đỏ nằm ở A 7/8 lần, Gen Tím luôn ở D, nên người hay bấm phương án đầu sẽ lệch về Gen Đỏ.
+6. **Gửi lại cùng bài:** nộp lại đúng bộ đáp án vừa lưu trong 10 phút thì trả kết quả cũ, không ghi thêm lượt (phản hồi bị mất khi mạng yếu).
 
 Tự kiểm tra (không viết unit test) bằng script tạm theo checklist mục VIII của tài liệu nội dung: 1 gen thắng, hoà 2, hoà 3 trở lên, hoà cả 6 (mỗi gen 2 điểm). Ví dụ trong tài liệu: Đỏ 3, Cam 3, Vàng 2, Xanh lá 1, Xanh dương 2, Tím 1 → `ket_hop` Đỏ × Cam.
 
@@ -140,14 +142,16 @@ flowchart LR
 
 | Quy ước | Nội dung |
 | :--- | :--- |
-| Cache | Chỉ dữ liệu server. UI state ở `useReducer`/`useState` + `sessionStorage` |
+| Cache | Chỉ dữ liệu server. UI state ở `useReducer`/`useState`; bài làm dở lưu thêm ở `sessionStorage` (`STORAGE_KEYS.QUIZ_PROGRESS`) |
 | Prefetch | `page.tsx` gọi thẳng `features/*/server/queries.ts`, không tự gọi HTTP |
 | Query key | Tập trung ở `src/constants/query-keys.ts` |
 | Mặc định | `staleTime` 60 giây, `retry` 2 |
 
 Áp dụng theo tính năng:
-- **Nộp bài:** `useMutation` `retry: 3` có backoff; đáp án vẫn giữ trên máy nên rớt mạng không mất bài.
-- **Bộ đề:** `staleTime: Infinity`, tải một lần (đã bỏ điểm).
+- **Nộp bài:** `useMutation` `retry: 3` có backoff; mất mạng thì mutation tạm dừng và tự gửi khi có mạng; đáp án vẫn giữ trên máy nên không mất bài. Nộp xong thì xoá bài làm dở.
+- **Bộ đề:** `staleTime: Infinity`, tải một lần (đã bỏ điểm, đã xáo phương án theo sinh viên).
+- **Danh sách dài (sinh viên, kết quả):** `fetchAll` đọc từng 1000 dòng, đoạn sau nối theo khoá của dòng cuối, không dùng `range`.
+- **Âm thanh công khai:** `GET /api/sound` có `s-maxage=30`, CDN của Vercel trả lời thay CSDL.
 - **Admin:** thêm/sửa/xoá xong `invalidateQueries`; trang kết quả `refetchInterval: 15s`; kéo thả thứ tự câu hỏi dùng optimistic update.
 - **Devtools:** `@tanstack/react-query-devtools` chỉ bật khi dev.
 
@@ -155,62 +159,40 @@ flowchart LR
 
 | Đối tượng | Đăng nhập | Phiên |
 | :--- | :--- | :--- |
-| Sinh viên | Mã SV (+ họ tên lần đầu), không mật khẩu | Cookie httpOnly ký JWT (`jose`), 7 ngày |
+| Sinh viên | Microsoft OAuth2 / Entra ID, chỉ nhận email `MICROSOFT_ALLOWED_DOMAIN`; mã SV là phần trước `@` (`src/lib/microsoft-auth.ts`) | Cookie httpOnly ký JWT (`jose`), 7 ngày |
 | Admin | Mật khẩu chung `ADMIN_PASSWORD` | Cookie admin riêng, 12 giờ; giới hạn số lần thử |
 
-Nâng cấp sau (nếu cần): Supabase Auth + đăng nhập Microsoft email trường, không đổi CSDL nội dung.
+`src/proxy.ts` chặn trang và API quản trị; `/quiz`, `/result` tự kiểm tra phiên trong `page.tsx`, từng API kiểm tra lại phiên.
 
 ## 7. CẤU TRÚC THƯ MỤC
 
 ```text
 ir-dna-find-your-color/
-├── .ai/
-│   ├── rules/          quy_tac_code.md, nguyen_tac_thiet_ke.md
-│   ├── system/         kien_truc.md (file này), thiet_ke_csdl.md
-│   └── skills/         design-taste-frontend, minimalist-ui, mantine-form,
-│                       mantine-custom-components, git-commit
+├── .ai/                rules/, system/, skills/, tien_do.md
 ├── AGENTS.md           điểm vào cho AI (CLAUDE.md, GEMINI.md trỏ về đây)
+├── docs/               nội dung chính thức, kịch bản triển lãm, hướng dẫn sử dụng
+├── scripts/migrate.mjs # chạy migration (local và Vercel Production)
 ├── src/
 │   ├── app/                                   # page.tsx = Server Component thuần
-│   │   ├── layout.tsx                         # Providers (Mantine + QueryClient), font
-│   │   ├── page.tsx                           # màn chào + đăng ký/đăng nhập
-│   │   ├── quiz/page.tsx
-│   │   ├── result/page.tsx
-│   │   ├── admin/
-│   │   │   ├── login/page.tsx
-│   │   │   ├── mau-gen/page.tsx
-│   │   │   ├── cau-hoi/page.tsx
-│   │   │   ├── ket-qua/page.tsx
-│   │   │   └── qr/page.tsx
+│   │   ├── page.tsx, quiz/, result/           # màn sinh viên
+│   │   ├── admin/login/, admin/(dashboard)/   # màn quản trị
 │   │   └── api/
-│   │       ├── auth/student/route.ts, auth/admin/route.ts
-│   │       ├── quiz/route.ts, quiz/submit/route.ts
-│   │       └── admin/colors/, questions/, results/, export/   # route.ts
-│   ├── components/                            # "use client"
-│   │   ├── student/   WelcomeForm, QuestionCard, DnaProgress, DecodeAnimation,
-│   │   │              ResultHero, ColorRanking, SoundToggle
-│   │   ├── admin/     ColorEditor, QuestionEditor, BalanceWarning, ResultsTable,
-│   │   │              ColorChart, QrPanel
-│   │   └── shared/    Providers, StudentFrame (khung ~480px), Disclaimer
-│   ├── features/                              # mỗi tính năng một lát cắt
-│   │   ├── auth/  server/ (queries.ts, mutations.ts), client/ (api.ts, hooks.ts), schema.ts
-│   │   ├── quiz/  server/ (lấy đề bỏ điểm, nộp bài), client/, schema.ts
-│   │   └── admin/ server/, client/, schema.ts
-│   ├── lib/
-│   │   ├── scoring.ts           # chấm điểm (hàm thuần)
-│   │   ├── db.ts                # Supabase client, chỉ server ("server-only")
-│   │   ├── session.ts           # ký/đọc cookie SV và admin
-│   │   ├── query-client.ts      # QueryClient (server: mỗi request, client: 1 bản)
-│   │   └── sound.ts             # Howler (nhạc nền) + ZzFX (hiệu ứng), xem am_thanh.md
-│   ├── constants/  routes.ts, api-endpoints.ts, query-keys.ts, assets.ts, app.ts
-│   ├── mock-data/  quiz.ts      # dữ liệu mẫu (prototype): 6 màu, 10 câu, điểm
-│   ├── theme.ts                 # theme Mantine: màu, font, bo góc
-│   └── middleware.ts            # chặn trang theo phiên
-├── supabase/
-│   ├── migrations/0001_init.sql
-├── public/  sounds/ (mp3 CC0), icons/
-├── .env.example  .prettierrc  package.json  next.config.ts
-└── README.md
+│   │       ├── auth/microsoft/ (+ callback/), auth/admin/
+│   │       ├── quiz/, quiz/submit/, sound/
+│   │       └── admin/  students/, colors/, questions/, results/, export/, settings/, sound/
+│   ├── components/                            # "use client", mỗi component một thư mục
+│   │   ├── student/   WelcomeScreen, WelcomeForm, QuizScreen, ResultScreen
+│   │   ├── admin/     AdminShell, AdminDataTable, AdminDetailModal, AdminRowActions, *Table,
+│   │   │              *Detail, *Editor, QuestionBalance, ResultStats, QrPanel, SoundSettings
+│   │   └── shared/    Providers, StudentFrame, StudentLoading, DnaHelix, AppPreferences
+│   ├── features/      auth/, quiz/, admin/, sound/   # mỗi tính năng: server/, client/, schema.ts
+│   ├── lib/           scoring, db, session, microsoft-auth, query-client, sound, confetti
+│   ├── constants/     routes, api-endpoints, query-keys, assets, app, sound, admin-nav
+│   ├── messages/      vi.json, en.json        # chữ giao diện (next-intl)
+│   ├── theme.ts       # theme Mantine: màu, font, bo góc
+│   └── proxy.ts       # chặn trang và API quản trị
+├── supabase/migrations/
+└── public/            sounds/, icons/
 ```
 
 ## 8. CÔNG NGHỆ
@@ -219,7 +201,7 @@ ir-dna-find-your-color/
 | :--- | :--- | :--- |
 | Nền tảng | Next.js (App Router) + TypeScript, React | 16.4, 19.3 |
 | Giao diện | Mantine (`core`, `hooks`, `form`, `notifications`, `charts`), `@tabler/icons-react` | 9.7 |
-| Chuyển động | Motion, canvas-confetti | 14.1, 1.9 |
+| Chuyển động | CSS animation (CSS Modules), canvas-confetti | 1.9 |
 | Âm thanh | Howler.js (nhạc nền) + ZzFX (hiệu ứng tạo bằng code) | 2.2 / 1.4 |
 | CSDL | `@supabase/supabase-js` | 2.117 |
 | Dữ liệu server | `@tanstack/react-query` (+ devtools khi dev) | 5.104 |
@@ -235,3 +217,5 @@ ir-dna-find-your-color/
 | `SESSION_SECRET` | Chuỗi ngẫu nhiên ≥ 32 ký tự |
 | `ADMIN_PASSWORD` | Nhóm tự đặt |
 | `NEXT_PUBLIC_APP_URL` | Link chính thức, dùng để sinh mã QR |
+| `DB_URL` | Session pooler của Supabase, dùng để chạy migration |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID`, `MICROSOFT_ALLOWED_DOMAIN` | Azure Portal → App registrations |

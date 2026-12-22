@@ -3,7 +3,7 @@ import { findStudent } from "@/features/auth/server/queries";
 import { getDb } from "@/lib/db";
 import { score, type ScoreInput } from "@/lib/scoring";
 import type { QuizResultData, RankingItem } from "../types";
-import { getActiveGenes, getRetakeAllowed } from "./queries";
+import { findLatestResultRow, getActiveGenes, getRetakeAllowed, toQuizResult } from "./queries";
 
 export type SubmitQuizErrorCode =
 	"unauthorized" | "account_locked" | "retake_disabled" | "invalid_submission";
@@ -16,6 +16,9 @@ export class SubmitQuizError extends Error {
 		super(code);
 	}
 }
+
+// Cùng một bài gửi lại trong khoảng này là do mất phản hồi, không phải làm lại
+const RESEND_WINDOW_MS = 10 * 60 * 1000;
 
 type RawPoint = { id_mau_gen: number; diem: number };
 type RawOption = {
@@ -56,24 +59,28 @@ async function getScoringQuestions(): Promise<ScoreInput["questions"]> {
 }
 
 export async function submitQuiz(mssv: string, selected: number[]): Promise<QuizResultData> {
-	const [student, choLamLai, genes, questions] = await Promise.all([
+	const [student, choLamLai, genes, questions, latest] = await Promise.all([
 		findStudent(mssv),
 		getRetakeAllowed(),
 		getActiveGenes(),
 		getScoringQuestions(),
+		findLatestResultRow(mssv),
 	]);
 
 	if (!student) throw new SubmitQuizError("unauthorized", 401);
 	if (student.bi_khoa) throw new SubmitQuizError("account_locked", 403);
 
-	if (!choLamLai) {
-		const { count, error } = await getDb()
-			.from("ket_qua")
-			.select("id_ket_qua", { count: "exact", head: true })
-			.eq("mssv", mssv);
-		if (error) throw error;
-		if ((count ?? 0) > 0) throw new SubmitQuizError("retake_disabled", 403);
+	// Bài đã lưu nhưng phản hồi bị mất thì máy sinh viên tự gửi lại: trả kết quả cũ, không ghi thêm lượt.
+	// shortcut: hai lần gửi đến đúng cùng lúc vẫn ghi hai dòng; cần chặn tuyệt đối thì thêm cột mã lần nộp UNIQUE.
+	if (
+		latest &&
+		String(latest.dap_an_da_chon) === String(selected) &&
+		Date.now() - Date.parse(latest.created_at) < RESEND_WINDOW_MS
+	) {
+		return toQuizResult(latest, student.ho_ten, genes, choLamLai);
 	}
+
+	if (!choLamLai && latest) throw new SubmitQuizError("retake_disabled", 403);
 
 	let scored: ReturnType<typeof score>;
 	try {
@@ -93,29 +100,19 @@ export async function submitQuiz(mssv: string, selected: number[]): Promise<Quiz
 		diem: pt.points,
 	}));
 
+	const row = {
+		mssv,
+		dap_an_da_chon: selected,
+		bang_xep_hang,
+		top_mau_gen_ids: scored.topColorIds,
+		loai_ket_qua: scored.kind,
+	};
 	const { data: inserted, error: insertError } = await getDb()
 		.from("ket_qua")
-		.insert({
-			mssv,
-			dap_an_da_chon: selected,
-			bang_xep_hang,
-			top_mau_gen_ids: scored.topColorIds,
-			loai_ket_qua: scored.kind,
-		})
+		.insert(row)
 		.select("id_ket_qua, created_at")
 		.single();
-
 	if (insertError) throw insertError;
 
-	return {
-		id_ket_qua: inserted.id_ket_qua,
-		mssv,
-		ho_ten: student.ho_ten,
-		loai_ket_qua: scored.kind,
-		top_mau_gen_ids: scored.topColorIds,
-		bang_xep_hang,
-		genes,
-		cho_lam_lai: choLamLai,
-		created_at: inserted.created_at,
-	};
+	return toQuizResult({ ...row, ...inserted }, student.ho_ten, genes, choLamLai);
 }

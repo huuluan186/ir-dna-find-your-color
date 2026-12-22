@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/constants/query-keys";
+import type { QuizSettings } from "../schema";
 import type { AdminColorRow, AdminQuestionRow, AdminResultRow, AdminStudentRow } from "../types";
 import {
 	createAdminColorRequest,
@@ -13,8 +14,10 @@ import {
 	fetchAdminQuestionDetail,
 	fetchAdminQuestions,
 	fetchAdminResults,
+	fetchQuizSettings,
 	fetchStudentDetail,
 	fetchStudents,
+	saveQuizSettingsRequest,
 	setStudentLockedRequest,
 	toggleAdminQuestionStatusRequest,
 	updateAdminColorRequest,
@@ -210,6 +213,27 @@ export function useDeleteAdminQuestion() {
 				queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ADMIN.QUESTIONS }),
 				queryClient.invalidateQueries({ queryKey: QUERY_KEYS.QUIZ.ALL }),
 			]),
+	});
+}
+
+export function useQuizSettings() {
+	return useQuery({ queryKey: QUERY_KEYS.ADMIN.SETTINGS, queryFn: fetchQuizSettings });
+}
+
+export function useSaveQuizSettings() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: saveQuizSettingsRequest,
+		onMutate: async (settings) => {
+			await queryClient.cancelQueries({ queryKey: QUERY_KEYS.ADMIN.SETTINGS });
+			const previous = queryClient.getQueryData<QuizSettings>(QUERY_KEYS.ADMIN.SETTINGS);
+			queryClient.setQueryData<QuizSettings>(QUERY_KEYS.ADMIN.SETTINGS, settings);
+			return { previous };
+		},
+		onError: (_error, _settings, context) => {
+			if (context?.previous) queryClient.setQueryData(QUERY_KEYS.ADMIN.SETTINGS, context.previous);
+		},
+		onSettled: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ADMIN.SETTINGS }),
 	});
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, Group, Select, Text, Tooltip } from "@mantine/core";
+import { Button, Group, Select, Switch, Text, Tooltip } from "@mantine/core";
 import { IconCheck, IconDna2, IconEyeOff, IconFilter, IconPlus } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import {
@@ -19,6 +19,8 @@ import {
 	useAdminColors,
 	useAdminQuestions,
 	useDeleteAdminQuestion,
+	useQuizSettings,
+	useSaveQuizSettings,
 	useToggleAdminQuestionStatus,
 } from "@/features/admin/client/hooks";
 import type { AdminQuestionRow } from "@/features/admin/types";
@@ -40,6 +42,8 @@ export function QuestionTable() {
 	const { data: colors = [] } = useAdminColors();
 	const deleteQuestion = useDeleteAdminQuestion();
 	const toggleStatus = useToggleAdminQuestionStatus();
+	const { data: settings } = useQuizSettings();
+	const saveSettings = useSaveQuizSettings();
 	const modal = useDetailModal<ModalState>();
 
 	const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -164,6 +168,28 @@ export function QuestionTable() {
 		<>
 			{/* Bộ đo cân bằng mã gen đặt trên đầu bảng */}
 			<QuestionBalance questions={data} colors={colors} />
+
+			{settings && (
+				<Switch
+					className={classes.retakeSwitch}
+					size="md"
+					checked={settings.cho_lam_lai}
+					disabled={saveSettings.isPending}
+					label={t("retakeAllowed")}
+					description={t("retakeAllowedHint")}
+					onChange={(event) => {
+						const cho_lam_lai = event.currentTarget.checked;
+						saveSettings.mutate(
+							{ cho_lam_lai },
+							{
+								onSuccess: () =>
+									showSuccessToast(t(cho_lam_lai ? "retakeOnSuccess" : "retakeOffSuccess")),
+								onError: (err) => showErrorToast(err, t("saveError")),
+							}
+						);
+					}}
+				/>
+			)}
 
 			<AdminDataTable
 				data={filteredData}

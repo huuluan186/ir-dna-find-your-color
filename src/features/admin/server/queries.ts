@@ -27,16 +27,44 @@ function summarize<T extends StudentWithResults>({ ket_qua, ...student }: T) {
 	return { ...student, so_lan_lam: times.length, lan_lam_gan_nhat: times.at(-1) ?? null };
 }
 
-// ponytail: tải hết sinh viên một lần, lọc và phân trang ở client. Đủ cho vài nghìn dòng của
+const MAX_ROWS_PER_REQUEST = 1000;
+
+// Supabase cắt mỗi lần gọi ở 1000 dòng mà không báo lỗi: lấy lần lượt từng đoạn cho tới hết.
+// Đoạn sau nối tiếp khoá của dòng cuối (không đếm vị trí) nên có người nộp bài đúng lúc đang đọc
+// cũng không làm lặp hay sót dòng.
+async function fetchAll<T, C>(
+	start: C,
+	getPageAfter: (cursor: C) => PromiseLike<{ data: T[] | null; error: unknown }>,
+	getCursor: (row: T) => C
+): Promise<T[]> {
+	const rows: T[] = [];
+	let cursor = start;
+	for (;;) {
+		const { data, error } = await getPageAfter(cursor);
+		if (error) throw error;
+		rows.push(...(data ?? []));
+		if (!data || data.length < MAX_ROWS_PER_REQUEST) return rows;
+		cursor = getCursor(data[data.length - 1]);
+	}
+}
+
+// shortcut: tải hết sinh viên một lần, lọc và phân trang ở client. Đủ cho vài nghìn dòng của
 // một triển lãm; nhiều hơn thì chuyển sang phân trang ở server (range + count).
 export async function listStudents(): Promise<AdminStudentRow[]> {
-	const { data, error } = await getDb()
-		.from("sinh_vien")
-		.select("mssv, ho_ten, created_at, bi_khoa, ket_qua(created_at)")
-		.order("created_at", { ascending: false });
-	if (error) throw error;
+	const data = await fetchAll(
+		"",
+		(lastMssv) =>
+			getDb()
+				.from("sinh_vien")
+				.select("mssv, ho_ten, created_at, bi_khoa, ket_qua(created_at)")
+				.gt("mssv", lastMssv)
+				.order("mssv", { ascending: true })
+				.limit(MAX_ROWS_PER_REQUEST),
+		(row) => row.mssv as string
+	);
 
-	return data.map(summarize);
+	// Người mới tham gia lên đầu
+	return data.map(summarize).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
 }
 
 // Trả null nếu không có sinh viên này
@@ -268,13 +296,15 @@ function parseNumberArray(raw: unknown): number[] {
 }
 
 export async function listAdminResults(): Promise<AdminResultRow[]> {
-	const { data, error } = await getDb()
-		.from("ket_qua")
-		.select(
-			`
+	const data = await fetchAll(
+		0,
+		(lastId) =>
+			getDb()
+				.from("ket_qua")
+				.select(
+					`
 			id_ket_qua,
 			mssv,
-			dap_an_da_chon,
 			bang_xep_hang,
 			top_mau_gen_ids,
 			loai_ket_qua,
@@ -284,11 +314,13 @@ export async function listAdminResults(): Promise<AdminResultRow[]> {
 				bi_khoa
 			)
 		`
-		)
-		.order("created_at", { ascending: false })
-		.order("id_ket_qua", { ascending: false });
-
-	if (error) throw error;
+				)
+				.gt("id_ket_qua", lastId)
+				.order("id_ket_qua", { ascending: true })
+				.limit(MAX_ROWS_PER_REQUEST),
+		(row) => row.id_ket_qua as number
+	);
+	data.reverse(); // mới nhất lên đầu
 
 	const totalByMssv = new Map<string, number>();
 	for (const row of data) {
@@ -317,7 +349,6 @@ export async function listAdminResults(): Promise<AdminResultRow[]> {
 			loai_ket_qua: kind,
 			top_mau_gen_ids: parseNumberArray(row.top_mau_gen_ids),
 			bang_xep_hang: parseRanking(row.bang_xep_hang),
-			dap_an_da_chon: parseNumberArray(row.dap_an_da_chon),
 			created_at: row.created_at,
 			lan_thu: total - seen,
 			la_moi_nhat: seen === 0,

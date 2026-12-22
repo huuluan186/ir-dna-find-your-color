@@ -20,7 +20,7 @@
 
 .formHint {
 	margin-top: 5px;
-	color: var(--mantine-color-dimmed);
+	color: light-dark(#475569, #cbd5e1);
 	font-size: 0.875rem;
 }
 
