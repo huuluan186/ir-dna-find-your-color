@@ -86,6 +86,7 @@ Vàng sáng, chữ đặt trên nền vàng phải dùng màu tối.
 
 ## 5. VIỆC TIẾP THEO
 
+0. **Chặn triển lãm:** ngày 22/12/2026 `ir-dna-find-your-color.vercel.app` chuyển khách sang trang đăng nhập Vercel. Huu cần tắt Deployment Protection cho Production, đồng thời xem vùng máy chủ có cùng vùng với Supabase prod không (`docs/huong-dan-su-dung.md` mục 3.4).
 1. Merge PR `develop` → `main`, chờ Vercel deploy xong.
 2. Kiểm tra trên bản chạy thật: đủ biến môi trường (danh sách ở `docs/huong-dan-su-dung.md` mục 3.1), Redirect URI trên Azure, đăng nhập bằng email sinh viên thật.
 3. Thử trên iPhone Safari, Chrome Android, trong Zalo, trên laptop. Thử tắt mạng đúng lúc nộp bài.
@@ -172,3 +173,9 @@ Hoàn thiện toàn hệ thống (22/12/2026):
 - **Quản trị:** công tắc "Cho phép làm lại bài" ở `/admin/cau-hoi` (`GET/PUT /api/admin/settings`). Không cho xoá gen đang gán cho phương án, không cho bật câu thiếu phương án (409). Danh sách đọc theo trang 1000 dòng vì Supabase giới hạn. CSV chặn công thức Excel.
 - **Chấm điểm:** `score()` không còn bắt buộc đúng 6 gen.
 - **Tài liệu:** thêm `docs/huong-dan-su-dung.md`, sửa `README.md`, `kien_truc.md` theo code.
+
+Rà soát thuật toán và truy vấn (22/12/2026):
+- **Chấm điểm:** luật giữ nguyên. Xáo phương án theo mã SV để bỏ lệch vị trí (Gen Đỏ ở A 7/8 lần, Gen Tím luôn ở D). Tính trên bộ đề hiện tại, chọn ngẫu nhiên đều thì mỗi gen dẫn đầu một mình 10,6%, tỉ lệ hoà 36%.
+- **Nộp bài:** gửi lại cùng bài trong 10 phút không ghi thêm lượt.
+- **Tốc độ:** `/quiz` đọc CSDL song song; tìm kiếm trong bảng bỏ dấu một lần; CSV dùng chung một bộ định dạng ngày; `/api/sound` có bộ đệm CDN.
+- **Quản trị:** danh sách trên 1000 dòng không lặp khi có người nộp bài đúng lúc tải; lưu câu hỏi ghi phương án trước, bật câu sau cùng.

@@ -112,6 +112,8 @@ score(input: {
 2. **Gen nổi bật:** mọi gen có điểm bằng điểm cao nhất. **Không phá hoà**, không trộn màu.
 3. **Loại kết quả:** 1 gen → `don` (mã gen nổi bật); 2 gen → `ket_hop` ("DNA kết hợp", VD Gen Đỏ × Gen Cam); 3–5 gen → `dong_hang` (hiện tất cả); cả 6 gen bằng điểm → `da_sac` ("DNA đa sắc", kèm câu thông báo trong tài liệu nội dung).
 4. **Kiểm tra đầu vào:** mỗi câu đúng 1 đáp án, id đáp án phải thuộc đề; sai thì báo lỗi để route trả 400.
+5. **Xáo phương án:** `getActiveQuiz(mssv)` xáo thứ tự 4 phương án theo hash của mã SV + id phương án. Mỗi sinh viên một thứ tự, tải lại trang không đổi. Gen luôn đi theo `id_dap_an`, không theo chữ A/B/C/D. Lý do: trong bộ đề gốc Gen Đỏ nằm ở A 7/8 lần, Gen Tím luôn ở D, nên người hay bấm phương án đầu sẽ lệch về Gen Đỏ.
+6. **Gửi lại cùng bài:** nộp lại đúng bộ đáp án vừa lưu trong 10 phút thì trả kết quả cũ, không ghi thêm lượt (phản hồi bị mất khi mạng yếu).
 
 Tự kiểm tra (không viết unit test) bằng script tạm theo checklist mục VIII của tài liệu nội dung: 1 gen thắng, hoà 2, hoà 3 trở lên, hoà cả 6 (mỗi gen 2 điểm). Ví dụ trong tài liệu: Đỏ 3, Cam 3, Vàng 2, Xanh lá 1, Xanh dương 2, Tím 1 → `ket_hop` Đỏ × Cam.
 
@@ -147,7 +149,9 @@ flowchart LR
 
 Áp dụng theo tính năng:
 - **Nộp bài:** `useMutation` `retry: 3` có backoff; mất mạng thì mutation tạm dừng và tự gửi khi có mạng; đáp án vẫn giữ trên máy nên không mất bài. Nộp xong thì xoá bài làm dở.
-- **Bộ đề:** `staleTime: Infinity`, tải một lần (đã bỏ điểm).
+- **Bộ đề:** `staleTime: Infinity`, tải một lần (đã bỏ điểm, đã xáo phương án theo sinh viên).
+- **Danh sách dài (sinh viên, kết quả):** `fetchAll` đọc từng 1000 dòng, đoạn sau nối theo khoá của dòng cuối, không dùng `range`.
+- **Âm thanh công khai:** `GET /api/sound` có `s-maxage=30`, CDN của Vercel trả lời thay CSDL.
 - **Admin:** thêm/sửa/xoá xong `invalidateQueries`; trang kết quả `refetchInterval: 15s`; kéo thả thứ tự câu hỏi dùng optimistic update.
 - **Devtools:** `@tanstack/react-query-devtools` chỉ bật khi dev.
 

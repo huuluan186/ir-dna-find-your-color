@@ -19,7 +19,7 @@
 - Trình duyệt chặn tự phát. Howler tự mở khoá AudioContext ở lần chạm/bấm/gõ phím đầu tiên (kể cả Safari iOS, trình duyệt trong Zalo); nhạc gọi `play()` trước đó sẽ tự bắt đầu lúc ấy. ZzFX dùng chung AudioContext của Howler.
 - Tiếng bấm: `StudentSound` nghe mọi click trên trang sinh viên. Nút cần tiếng riêng đặt `data-sfx="select|next|back|page|success"`, muốn im thì `data-sfx="none"`. Bàn phím không tạo click nên `QuizScreen` tự gọi `playSfx`.
 - Chuyển giữa hai trang sinh viên: phát tiếng `page`, nhạc nền chạy tiếp không ngắt.
-- Trang sinh viên hỏi lại `GET /api/sound` mỗi 30 giây khi tab đang mở (`usePublicSound`), nên admin đổi bài/âm lượng/hiệu ứng thì máy đang mở trang nhận trong tối đa 30 giây, không cần tải lại. Đổi bài: bài cũ giảm dần, bài mới tăng dần.
+- Trang sinh viên hỏi lại `GET /api/sound` mỗi 30 giây khi tab đang mở (`usePublicSound`), nên admin đổi bài/âm lượng/hiệu ứng thì máy đang mở trang nhận trong tối đa khoảng 1 phút (30 giây hỏi lại + 30 giây bộ đệm CDN), không cần tải lại. Đổi bài: bài cũ giảm dần, bài mới tăng dần.
 - Tham số tiếng ZzFX nằm ở đầu `src/lib/sound.ts`; thử và chỉnh ở <https://killedbyapixel.github.io/ZzFX/>.
 
 ## 3. Tải nhạc lên
