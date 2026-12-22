@@ -2,6 +2,7 @@
 
 import { Group, Stack, Text, Title } from "@mantine/core";
 import { useTranslations } from "next-intl";
+import { DnaHelix } from "@/components/shared";
 import { WelcomeForm } from "@/components/student/WelcomeForm";
 import classes from "./WelcomeScreen.module.css";
 
@@ -10,8 +11,9 @@ export function WelcomeScreen() {
 
 	return (
 		<div className={classes.screen} data-welcome-screen>
+			<DnaHelix className={classes.helix} rungs={22} />
 			<div className={classes.intro}>
-				<Group className={classes.identity} gap={10} align="center">
+				<Group className={classes.identity} gap={10} align="center" wrap="nowrap">
 					<span className={classes.brandMark} aria-hidden="true">
 						<span />
 						<span />
