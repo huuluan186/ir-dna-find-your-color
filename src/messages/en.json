@@ -6,15 +6,16 @@
 		"soundOn": "Turn sound on",
 		"soundOff": "Turn sound off"
 	},
+	"student": {
+		"loading": "Loading…"
+	},
 	"home": {
 		"brand": "IR DNA",
 		"station": "STATION 2 · FIND YOUR COLOR",
 		"eyebrow": "DECODE YOUR IDENTITY",
 		"titleFirst": "Find your",
 		"titleSecond": "color.",
-		"description": "Discover your strengths through 12 short questions.",
-		"genesLabel": "Six color genes",
-		"duration": "3–5 minutes"
+		"description": "12 questions, 3–5 minutes, no right or wrong answers. Pick what feels most like you."
 	},
 	"form": {
 		"heading": "Start exploring",
@@ -42,7 +43,12 @@
 		"viewExistingResult": "View saved result",
 		"loadError": "Could not load questions. Please try again.",
 		"retry": "Retry",
-		"emptyQuiz": "No questions are currently active."
+		"emptyQuiz": "No questions are currently active.",
+		"offlineHint": "You are offline. Your answers are saved and will be sent once you are back online.",
+		"sessionExpiredError": "Your session has expired. Sign in again to submit; your answers are kept.",
+		"signInAgain": "Sign in again",
+		"quizChangedError": "The organizers just updated the questions. Reload to continue from the first changed one.",
+		"reloadQuiz": "Reload questions"
 	},
 	"result": {
 		"station": "STATION 2 · IR DNA RESULT",
@@ -53,11 +59,10 @@
 		"kindDualBadge": "COMBINED DNA",
 		"kindDualSubtitle": "A blend of two leading colors tied at the highest score.",
 		"kindMultiBadge": "TIED TOP GENES",
-		"kindMultiSubtitle": "You have {count} genes tied at the top — a versatile, multi-faceted profile.",
+		"kindMultiSubtitle": "You have {count} genes tied at the top, a versatile, multi-faceted profile.",
 		"kindAllTieBadge": "MULTICOLOR DNA",
 		"kindAllTieTitle": "Multicolor DNA – All-round balance",
 		"kindAllTieNotice": "The quiz did not identify one group standing out above the others. You can further explore your strengths through the activities at the exhibition.",
-		"geneHeading": "{color} Gene – {title}",
 		"geneShort": "{color} Gene",
 		"scoreBadge": "{score}/{total} pts",
 		"topTag": "Top",
@@ -289,7 +294,12 @@
 		"qrDownloadSvg": "Download SVG",
 		"qrPrintPoster": "Print QR poster",
 		"qrDownloadedPng": "PNG image downloaded",
-		"qrDownloadedSvg": "SVG vector downloaded"
+		"qrDownloadedSvg": "SVG vector downloaded",
+		"retakeAllowed": "Allow retakes",
+		"retakeAllowedHint": "Off: students with a result can only view their existing result.",
+		"retakeOnSuccess": "Students can retake the quiz",
+		"retakeOffSuccess": "Each student can take the quiz once",
+		"geneBalanceCounts": "{questions} active questions · {options} options"
 	},
 	"adminSound": {
 		"playbackTitle": "Playback",
