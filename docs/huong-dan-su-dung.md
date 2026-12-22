@@ -209,7 +209,7 @@ npm run dev
 
 **Trang phải mở được khi chưa đăng nhập Vercel.** Vercel → Settings → Deployment Protection: bản Production không được bật yêu cầu đăng nhập. Kiểm tra bằng cửa sổ ẩn danh.
 
-**Máy chủ nên đặt gần CSDL.** Vercel → Settings → Functions → Region: chọn cùng vùng với Supabase (ví dụ Singapore). Đặt xa thì mỗi lần đọc dữ liệu chậm thêm.
+**Máy chủ nên đặt gần CSDL.** Vercel → Settings → Functions → Region: chọn Singapore (`sin1`), cùng vùng với CSDL thật. Đặt xa thì mỗi lần đọc dữ liệu chậm thêm.
 
 Có lỗi sau khi deploy: Vercel → Deployments → chọn bản chạy tốt gần nhất → **Promote to Production**. Thao tác này chỉ quay lại code, không hoàn tác thay đổi CSDL.
 
@@ -265,5 +265,6 @@ Có lỗi sau khi deploy: Vercel → Deployments → chọn bản chạy tốt g
 | Không có nút làm lại | Bật **Cho phép làm lại bài** ở trang Câu hỏi |
 | Không nghe tiếng | Chạm màn hình một lần, tắt chế độ im lặng của iPhone, kiểm tra trang Âm thanh |
 | Chuỗi DNA đứng yên | Máy đang bật giảm chuyển động, hoặc trình duyệt cũ. Vẫn làm bài bình thường |
+| Deploy lỗi `failed to connect to postgres` | Hệ thống đã tự thử 3 lần. Mở Supabase xem project thật có đang chạy không, rồi bấm **Redeploy** trên Vercel. Vẫn lỗi thì lấy lại chuỗi Session pooler và cập nhật `DB_URL`. Bản cũ vẫn chạy trong lúc này |
 | Quên mật khẩu quản trị | Đổi `ADMIN_PASSWORD` trên Vercel rồi deploy lại |
 | Trang quản trị báo "Không tải được dữ liệu" | Bấm **Thử lại**. Vẫn lỗi thì kiểm tra Supabase có đang tạm dừng không và xem Vercel Logs |
