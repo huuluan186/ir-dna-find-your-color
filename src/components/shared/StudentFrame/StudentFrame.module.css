@@ -1,5 +1,7 @@
 /* 48em = breakpoint sm của Mantine (768px). Viết số thẳng để trình soạn thảo không báo lỗi cú pháp với biến $. */
 .outer {
+	/* Tạo lớp riêng để màn con đặt được nền màu (z-index: -1) lên trên nền chung này */
+	isolation: isolate;
 	min-height: 100dvh;
 	display: flex;
 	justify-content: center;

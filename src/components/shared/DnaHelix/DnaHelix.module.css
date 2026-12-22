@@ -1,0 +1,126 @@
+/* Góc xoay chung của cả chuỗi. Khai báo kiểu <angle> để trình duyệt nội suy được khi chạy animation;
+   trình duyệt cũ (Safari < 16.4) bỏ qua phần này và hiện chuỗi DNA đứng yên. */
+@property --helix-turn {
+	syntax: "<angle>";
+	inherits: true;
+	initial-value: 0deg;
+}
+
+.helix {
+	--helix-amp: 64px;
+	--helix-dot: 16px;
+
+	display: flex;
+	justify-content: space-between;
+	pointer-events: none;
+	transition: --helix-turn 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+
+	&[data-axis="y"] {
+		flex-direction: column;
+		align-items: center;
+	}
+
+	&[data-axis="x"] {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	&[data-spin="once"] {
+		animation: helix-turn 4.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+	}
+
+	&[data-spin="loop"] {
+		animation: helix-turn 6s linear infinite;
+	}
+}
+
+@keyframes helix-turn {
+	from {
+		--helix-turn: 0deg;
+	}
+	to {
+		--helix-turn: 720deg;
+	}
+}
+
+/* Mỗi bậc thang lệch pha 26 độ so với bậc trước; cos là vị trí ngang, sin là độ sâu (gần thì to, xa thì nhỏ) */
+.rung {
+	--angle: calc(var(--helix-turn) + var(--i) * 26deg);
+	--side: cos(var(--angle));
+	--depth: sin(var(--angle));
+
+	position: relative;
+	flex: none;
+	width: var(--helix-dot);
+	height: var(--helix-dot);
+	transition:
+		filter 0.4s ease,
+		opacity 0.4s ease;
+
+	&[data-empty] {
+		filter: grayscale(1);
+		opacity: 0.3;
+	}
+}
+
+.bond {
+	position: absolute;
+	border-radius: 99px;
+	opacity: 0.5;
+}
+
+.helix[data-axis="y"] .bond {
+	top: 50%;
+	left: calc(50% - var(--helix-amp));
+	width: calc(var(--helix-amp) * 2);
+	height: 3px;
+	margin-top: -1.5px;
+	background: linear-gradient(90deg, var(--to), var(--from));
+	transform: scaleX(var(--side));
+}
+
+.helix[data-axis="x"] .bond {
+	left: 50%;
+	top: calc(50% - var(--helix-amp));
+	height: calc(var(--helix-amp) * 2);
+	width: 3px;
+	margin-left: -1.5px;
+	background: linear-gradient(180deg, var(--to), var(--from));
+	transform: scaleY(var(--side));
+}
+
+.base {
+	--way: 1;
+
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	background: var(--from);
+	opacity: calc(0.82 + 0.18 * var(--depth) * var(--way));
+
+	&:last-child {
+		--way: -1;
+		background: var(--to);
+	}
+}
+
+.helix[data-axis="y"] .base {
+	transform: translateX(calc(var(--side) * var(--helix-amp) * var(--way)))
+		scale(calc(1 + 0.32 * var(--depth) * var(--way)));
+}
+
+.helix[data-axis="x"] .base {
+	transform: translateY(calc(var(--side) * var(--helix-amp) * var(--way)))
+		scale(calc(1 + 0.32 * var(--depth) * var(--way)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.helix {
+		animation: none !important;
+	}
+
+	.helix,
+	.rung {
+		transition: none;
+	}
+}
