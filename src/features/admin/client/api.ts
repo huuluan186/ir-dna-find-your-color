@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@/constants/api-endpoints";
 import { http } from "@/lib/http";
-import type { SaveQuestionInput, UpdateColorInput } from "../schema";
+import type { QuizSettings, SaveQuestionInput, UpdateColorInput } from "../schema";
 import type {
 	AdminColorDetail,
 	AdminColorRow,
@@ -58,6 +58,11 @@ export const toggleAdminQuestionStatusRequest = ({
 
 export const deleteAdminQuestionRequest = (id: number) =>
 	http.delete<{ ok: boolean; id_cau_hoi: number }>(API_ENDPOINTS.ADMIN.QUESTION_DETAIL(id));
+
+export const fetchQuizSettings = () => http.get<QuizSettings>(API_ENDPOINTS.ADMIN.SETTINGS);
+
+export const saveQuizSettingsRequest = (settings: QuizSettings) =>
+	http.put<QuizSettings>(API_ENDPOINTS.ADMIN.SETTINGS, settings);
 
 export const fetchAdminResults = () => http.get<AdminResultRow[]>(API_ENDPOINTS.ADMIN.RESULTS);
 

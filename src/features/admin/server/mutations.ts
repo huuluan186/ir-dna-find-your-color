@@ -1,9 +1,19 @@
 import "server-only";
+import { OPTION_LETTERS } from "@/constants/app";
+import { RETAKE_SETTING_KEY } from "@/features/quiz/server/queries";
 import { getDb } from "@/lib/db";
 import { isSameHexColor } from "@/lib/color-name";
-import type { SaveQuestionInput, UpdateColorInput } from "../schema";
+import type { QuizSettings, SaveQuestionInput, UpdateColorInput } from "../schema";
 import type { AdminColorDetail, AdminQuestionDetail } from "../types";
 import { getAdminQuestionDetail } from "./queries";
+
+export async function saveQuizSettings(settings: QuizSettings): Promise<QuizSettings> {
+	const { error } = await getDb()
+		.from("cai_dat")
+		.upsert({ khoa: RETAKE_SETTING_KEY, gia_tri: settings.cho_lam_lai });
+	if (error) throw error;
+	return settings;
+}
 
 // Khoá/mở tài khoản sinh viên. Trả null nếu không có mã SV này.
 export async function setStudentLocked(mssv: string, locked: boolean) {
@@ -135,7 +145,17 @@ export async function createAdminColor(input: UpdateColorInput): Promise<AdminCo
 }
 
 // Xoá mềm mã gen (is_deleted = true). Trả null nếu không tìm thấy.
+// Gen còn gán cho phương án (kể cả câu đang tạm ẩn) thì không cho xoá: xoá là mọi bài nộp đều chấm lỗi.
 export async function deleteAdminColor(id: number): Promise<{ id_mau_gen: number } | null> {
+	const { data: used, error: usedError } = await getDb()
+		.from("diem_dap_an")
+		.select("id_dap_an, dap_an!inner(is_deleted)")
+		.eq("id_mau_gen", id)
+		.eq("dap_an.is_deleted", false)
+		.limit(1);
+	if (usedError) throw usedError;
+	if (used.length > 0) throw new Error("COLOR_IN_USE");
+
 	const { data, error } = await getDb()
 		.from("mau_gen")
 		.update({
@@ -154,13 +174,13 @@ export async function deleteAdminColor(id: number): Promise<{ id_mau_gen: number
 export async function createAdminQuestion(input: SaveQuestionInput): Promise<AdminQuestionDetail> {
 	const db = getDb();
 
-	// 1. Tạo câu hỏi
+	// 1. Tạo câu hỏi ở trạng thái tạm ẩn: lỗi giữa chừng thì câu thiếu phương án không lọt vào bộ đề
 	const { data: qData, error: qError } = await db
 		.from("cau_hoi")
 		.insert({
 			noi_dung: input.noi_dung,
 			thu_tu: input.thu_tu,
-			dang_bat: input.dang_bat,
+			dang_bat: false,
 		})
 		.select("id_cau_hoi")
 		.single();
@@ -190,6 +210,9 @@ export async function createAdminQuestion(input: SaveQuestionInput): Promise<Adm
 
 		if (ptError) throw ptError;
 	}
+
+	// 3. Đủ phương án rồi mới bật
+	if (input.dang_bat) await toggleAdminQuestionStatus(id_cau_hoi, true);
 
 	const created = await getAdminQuestionDetail(id_cau_hoi);
 	if (!created) {
@@ -300,11 +323,20 @@ export async function updateAdminQuestion(
 	return getAdminQuestionDetail(id);
 }
 
-// Bật hoặc tắt trạng thái hoạt động của câu hỏi
+// Bật hoặc tắt trạng thái hoạt động của câu hỏi. Chỉ bật được câu có đủ 4 phương án đã gán mã gen
 export async function toggleAdminQuestionStatus(
 	id: number,
 	dang_bat: boolean
 ): Promise<{ id_cau_hoi: number; dang_bat: boolean } | null> {
+	if (dang_bat) {
+		const question = await getAdminQuestionDetail(id);
+		if (!question) return null;
+		const complete =
+			question.dap_an.length === OPTION_LETTERS.length &&
+			question.dap_an.every((option) => option.id_mau_gen > 0);
+		if (!complete) throw new Error("QUESTION_INCOMPLETE");
+	}
+
 	const { data, error } = await getDb()
 		.from("cau_hoi")
 		.update({

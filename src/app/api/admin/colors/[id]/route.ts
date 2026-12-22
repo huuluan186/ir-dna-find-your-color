@@ -75,6 +75,15 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 		}
 		return NextResponse.json({ ok: true, id_mau_gen: id, message: "Đã xoá mã gen thành công" });
 	} catch (error) {
+		if (error instanceof Error && error.message === "COLOR_IN_USE") {
+			return NextResponse.json(
+				{
+					message:
+						"Mã gen đang được gán cho phương án trong câu hỏi. Hãy đổi các phương án đó sang mã gen khác trước khi xoá",
+				},
+				{ status: 409 }
+			);
+		}
 		console.error("Xoá mã gen thất bại:", error);
 		return NextResponse.json({ message: "Lỗi hệ thống, vui lòng thử lại sau" }, { status: 500 });
 	}
