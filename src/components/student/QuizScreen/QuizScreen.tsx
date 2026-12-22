@@ -1,18 +1,34 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import {
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+	type CSSProperties,
+} from "react";
 import { Button, Text, Title, UnstyledButton } from "@mantine/core";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconSparkles } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { DNA_COLORS, OPTION_LETTERS } from "@/constants/app";
+import { DnaHelix, StudentLoading } from "@/components/shared";
+import { OPTION_LETTERS, STORAGE_KEYS } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { useQuiz, useSubmitQuiz } from "@/features/quiz/client/hooks";
+import type { QuizQuestion } from "@/features/quiz/types";
 import { HttpError } from "@/lib/http";
 import { playSfx } from "@/lib/sound";
 import classes from "./QuizScreen.module.css";
 
 const MIN_DECODE_MS = 1550;
+
+const SUBMIT_ERROR_KEYS: Record<string, string> = {
+	retake_disabled: "retakeDisabledError",
+	account_locked: "accountLockedError",
+	unauthorized: "sessionExpiredError",
+	invalid_submission: "quizChangedError",
+};
 
 function getSubmitErrorCode(error: unknown): string | null {
 	if (
@@ -26,16 +42,108 @@ function getSubmitErrorCode(error: unknown): string | null {
 	return null;
 }
 
-export function QuizScreen() {
+// Bài đang làm dở giữ trong sessionStorage để tải lại trang không mất. Kèm mssv vì điện thoại có thể dùng chung.
+function saveProgress(mssv: string, selected: number[]) {
+	try {
+		sessionStorage.setItem(STORAGE_KEYS.QUIZ_PROGRESS, JSON.stringify({ mssv, selected }));
+	} catch {
+		// Trình duyệt chặn lưu trữ: vẫn làm bài bình thường, chỉ không giữ được khi tải lại
+	}
+}
+
+function clearProgress() {
+	try {
+		sessionStorage.removeItem(STORAGE_KEYS.QUIZ_PROGRESS);
+	} catch {}
+}
+
+// Chỉ lấy lại các câu đầu còn khớp với bộ đề hiện tại (admin có thể vừa sửa câu hỏi)
+function loadProgress(mssv: string, questions: QuizQuestion[]): number[] {
+	try {
+		const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.QUIZ_PROGRESS) ?? "null");
+		if (saved?.mssv !== mssv || !Array.isArray(saved.selected)) return [];
+		const firstMismatch = questions.findIndex(
+			(q, i) => !q.dap_an.some((option) => option.id_dap_an === saved.selected[i])
+		);
+		return saved.selected.slice(0, firstMismatch === -1 ? questions.length : firstMismatch);
+	} catch {
+		return [];
+	}
+}
+
+export function QuizScreen({ mssv }: { mssv: string }) {
+	const t = useTranslations("quiz");
+	const { data: questions = [], dataUpdatedAt, isError, isFetching, refetch } = useQuiz();
+	// Server không đọc được bài làm dở trong trình duyệt nên chỉ dựng câu hỏi sau khi hydrate
+	const hydrated = useSyncExternalStore(
+		() => () => {},
+		() => true,
+		() => false
+	);
+
+	if (isError) {
+		return (
+			<div className={classes.screen}>
+				<Text className={classes.note}>{t("loadError")}</Text>
+				<Button variant="default" loading={isFetching} onClick={() => refetch()}>
+					{t("retry")}
+				</Button>
+			</div>
+		);
+	}
+
+	if (!hydrated) return <StudentLoading />;
+
+	if (questions.length === 0) {
+		return (
+			<div className={classes.screen}>
+				<Text className={classes.note}>{t("emptyQuiz")}</Text>
+			</div>
+		);
+	}
+
+	// key: tải lại bộ đề thì dựng lại từ đầu, đọc lại phần bài làm còn khớp
+	return (
+		<QuizPlayer
+			key={dataUpdatedAt}
+			mssv={mssv}
+			questions={questions}
+			reloading={isFetching}
+			onReload={() => refetch()}
+		/>
+	);
+}
+
+type QuizPlayerProps = {
+	mssv: string;
+	questions: QuizQuestion[];
+	reloading: boolean;
+	onReload: () => void;
+};
+
+function QuizPlayer({ mssv, questions, reloading, onReload }: QuizPlayerProps) {
 	const t = useTranslations("quiz");
 	const router = useRouter();
-	const { data: questions = [], isError, refetch } = useQuiz();
 	const submitMutation = useSubmitQuiz();
 
-	const [index, setIndex] = useState(0);
+	const [selected, setSelected] = useState(() => loadProgress(mssv, questions)); // id_dap_an theo thứ tự câu
+	const [index, setIndex] = useState(() => Math.min(selected.length, questions.length - 1));
 	const [direction, setDirection] = useState<"forward" | "backward">("forward");
-	const [selected, setSelected] = useState<number[]>([]); // id_dap_an theo thứ tự câu
 	const [decoding, setDecoding] = useState(false);
+	const submittedRef = useRef(false);
+
+	// Next (cacheComponents) chỉ ẩn trang chứ không huỷ khi chuyển trang, nên state còn nguyên.
+	// Nộp xong thì dọn lúc trang bị ẩn, để "Làm lại" bắt đầu từ câu 1 thay vì kẹt ở màn giải mã.
+	useLayoutEffect(
+		() => () => {
+			if (!submittedRef.current) return;
+			submittedRef.current = false;
+			setSelected([]);
+			setIndex(0);
+			setDecoding(false);
+		},
+		[]
+	);
 
 	const question = questions[index];
 	const chosen = selected[index];
@@ -46,11 +154,10 @@ export function QuizScreen() {
 	const reachable = firstUnanswered === -1 ? questions.length - 1 : firstUnanswered;
 
 	function choose(optionId: number) {
-		setSelected((prev) => {
-			const next = [...prev];
-			next[index] = optionId;
-			return next;
-		});
+		const updated = [...selected];
+		updated[index] = optionId;
+		setSelected(updated);
+		saveProgress(mssv, updated);
 	}
 
 	async function submitAnswers() {
@@ -60,6 +167,8 @@ export function QuizScreen() {
 		const waitMinDecode = new Promise((resolve) => setTimeout(resolve, MIN_DECODE_MS));
 		try {
 			await Promise.all([submitMutation.mutateAsync({ selected }), waitMinDecode]);
+			clearProgress();
+			submittedRef.current = true;
 			router.push(ROUTES.RESULT);
 		} catch {
 			setDecoding(false);
@@ -71,28 +180,26 @@ export function QuizScreen() {
 		if (isLast) {
 			void submitAnswers();
 		} else {
-			setDirection("forward");
-			setIndex(index + 1);
+			jumpTo(index + 1);
 		}
 	}
 
 	function back() {
-		if (index > 0 && !decoding) {
-			setDirection("backward");
-			setIndex(index - 1);
-		}
+		if (index > 0) jumpTo(index - 1);
 	}
 
 	function jumpTo(targetIndex: number) {
 		if (targetIndex === index || decoding) return;
 		setDirection(targetIndex > index ? "forward" : "backward");
 		setIndex(targetIndex);
+		// Đáp án dài phải cuộn: qua câu mới luôn bắt đầu từ đầu câu hỏi
+		window.scrollTo({ top: 0, behavior: "instant" });
 	}
 
 	// Phím 1–4 / A–D chọn đáp án, Enter hoặc → qua câu tiếp, ← về câu trước.
 	// Bấm chuột đã có tiếng qua data-sfx (StudentSound); bàn phím không tạo click nên phát ở đây.
 	useEffect(() => {
-		if (decoding || !question) return;
+		if (decoding) return;
 		function onKey(event: KeyboardEvent) {
 			if (event.metaKey || event.ctrlKey || event.altKey) return;
 			if (event.key === "Enter" && event.target instanceof HTMLButtonElement) {
@@ -123,50 +230,18 @@ export function QuizScreen() {
 		return () => window.removeEventListener("keydown", onKey);
 	});
 
-	if (isError) {
-		return (
-			<div className={classes.screen}>
-				<Text className={classes.note}>{t("loadError")}</Text>
-				<Button variant="default" onClick={() => refetch()}>
-					{t("retry")}
-				</Button>
-			</div>
-		);
-	}
-
-	if (!question) {
-		return (
-			<div className={classes.screen}>
-				<Text className={classes.note}>{t("emptyQuiz")}</Text>
-			</div>
-		);
-	}
-
 	if (decoding) {
 		return (
 			<div className={classes.screen} aria-live="polite">
 				<div className={classes.decodeCard}>
-					<div className={classes.decodeRing} aria-hidden="true">
-						<div className={classes.decodeCore} />
-						{DNA_COLORS.map((hex, i) => (
-							<span
-								key={hex}
-								className={classes.decodeOrb}
-								style={
-									{
-										"--orb-color": hex,
-										"--orb-index": i,
-										"--orb-total": DNA_COLORS.length,
-									} as CSSProperties
-								}
-							/>
-						))}
-					</div>
+					<DnaHelix className={classes.decodeHelix} axis="x" rungs={13} spin="loop" />
 					<Text className={classes.decodeBadge}>{t("decodingBadge")}</Text>
 					<Title order={2} className={classes.decodeTitle}>
 						{t("decodingTitle")}
 					</Title>
-					<Text className={classes.decodeHint}>{t("decodingHint")}</Text>
+					<Text className={classes.decodeHint}>
+						{submitMutation.isPaused ? t("offlineHint") : t("decodingHint")}
+					</Text>
 					<div className={classes.decodeBar} aria-hidden="true">
 						<span className={classes.decodeBarFill} />
 					</div>
@@ -194,18 +269,24 @@ export function QuizScreen() {
 				</div>
 				<div
 					className={classes.segments}
+					style={{ "--question-count": questions.length } as CSSProperties}
 					role="progressbar"
 					aria-valuemin={0}
 					aria-valuemax={questions.length}
 					aria-valuenow={answeredCount}
 					aria-label={t("counter", { current: index + 1, total: questions.length })}
 				>
+					<DnaHelix
+						className={classes.strand}
+						axis="x"
+						rungs={questions.length}
+						filled={answeredCount}
+					/>
 					{questions.map((q, i) => (
 						<button
 							key={q.id_cau_hoi}
 							type="button"
 							className={classes.segment}
-							data-done={selected[i] !== undefined || undefined}
 							data-current={i === index || undefined}
 							disabled={i > reachable}
 							aria-label={t("goTo", { number: i + 1 })}
@@ -245,51 +326,60 @@ export function QuizScreen() {
 				</div>
 			</div>
 
-			{submitMutation.isError && (
-				<div className={classes.errorBanner} role="alert">
-					<Text className={classes.errorText}>
-						{errorCode === "retake_disabled"
-							? t("retakeDisabledError")
-							: errorCode === "account_locked"
-								? t("accountLockedError")
-								: t("submitError")}
-					</Text>
-					{errorCode === "retake_disabled" && (
-						<Button size="xs" variant="light" onClick={() => router.push(ROUTES.RESULT)}>
-							{t("viewExistingResult")}
+			<div className={classes.dock}>
+				{submitMutation.isError && (
+					<div className={classes.errorBanner} role="alert">
+						<Text className={classes.errorText}>
+							{t(SUBMIT_ERROR_KEYS[errorCode ?? ""] ?? "submitError")}
+						</Text>
+						{errorCode === "retake_disabled" && (
+							<Button size="xs" variant="light" onClick={() => router.push(ROUTES.RESULT)}>
+								{t("viewExistingResult")}
+							</Button>
+						)}
+						{errorCode === "unauthorized" && (
+							<Button size="xs" variant="light" onClick={() => router.push(ROUTES.HOME)}>
+								{t("signInAgain")}
+							</Button>
+						)}
+						{errorCode === "invalid_submission" && (
+							<Button size="xs" variant="light" loading={reloading} onClick={onReload}>
+								{t("reloadQuiz")}
+							</Button>
+						)}
+					</div>
+				)}
+
+				<div className={classes.actions}>
+					{index > 0 && (
+						<Button
+							className={classes.back}
+							variant="default"
+							aria-label={t("back")}
+							data-sfx="back"
+							leftSection={<IconArrowLeft size={18} stroke={2.2} />}
+							onClick={back}
+						>
+							{t("back")}
 						</Button>
 					)}
-				</div>
-			)}
-
-			<div className={classes.actions}>
-				{index > 0 && (
 					<Button
-						className={classes.back}
-						variant="default"
-						data-sfx="back"
-						leftSection={<IconArrowLeft size={18} stroke={2.2} />}
-						onClick={back}
+						className={classes.next}
+						data-finish={isLast && chosen !== undefined ? true : undefined}
+						disabled={chosen === undefined}
+						data-sfx={isLast ? undefined : "next"}
+						rightSection={
+							isLast ? (
+								<IconSparkles size={19} stroke={2.2} />
+							) : (
+								<IconArrowRight size={18} stroke={2.2} />
+							)
+						}
+						onClick={next}
 					>
-						{t("back")}
+						{isLast ? t("finish") : t("next")}
 					</Button>
-				)}
-				<Button
-					className={classes.next}
-					data-finish={isLast && chosen !== undefined ? true : undefined}
-					disabled={chosen === undefined}
-					data-sfx={isLast ? undefined : "next"}
-					rightSection={
-						isLast ? (
-							<IconSparkles size={19} stroke={2.2} />
-						) : (
-							<IconArrowRight size={18} stroke={2.2} />
-						)
-					}
-					onClick={next}
-				>
-					{isLast ? t("finish") : t("next")}
-				</Button>
+				</div>
 			</div>
 		</div>
 	);
