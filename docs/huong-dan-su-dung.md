@@ -27,6 +27,7 @@ Lần đầu, bạn vào thẳng bài trắc nghiệm. Nếu đã từng làm, b
 ### 1.2. Làm bài
 
 - Có 12 câu, khoảng 3–5 phút. **Không có đáp án đúng hay sai**, hãy chọn điều gần với bạn nhất.
+- Thứ tự 4 phương án của mỗi bạn khác nhau, nên đừng so chữ A, B, C, D với bạn bên cạnh.
 - Mỗi câu chọn 1 trong 4 phương án rồi bấm **Câu tiếp theo**. Phải chọn mới qua được câu sau.
 - Chuỗi DNA phía trên là tiến độ: trả lời xong câu nào, bậc của câu đó có màu. Màu này theo thứ tự câu, không tiết lộ kết quả.
 - Muốn đổi đáp án: bấm nút mũi tên lùi, hoặc bấm vào bậc DNA của câu đó.
@@ -115,6 +116,8 @@ Thay đổi có hiệu lực ngay, không cần bấm lưu.
 3. Mỗi phương án chọn đúng 1 mã gen. Bốn phương án trong một câu phải thuộc bốn gen khác nhau.
 4. Bấm lưu, rồi xem lại khung cân bằng.
 
+Thứ tự phương án bạn nhập chỉ dùng ở trang quản trị. Sinh viên thấy thứ tự đã xáo để vị trí A, B, C, D không làm lệch kết quả.
+
 **Ẩn tạm** một câu: bấm hình con mắt gạch chéo. Câu ẩn không xuất hiện trong bài, bật lại lúc nào cũng được. Câu thiếu phương án hoặc thiếu mã gen thì không bật được.
 
 > **Không sửa câu hỏi trong giờ triển lãm.** Sinh viên đang làm dở có thể phải tải lại câu hỏi khi nộp. Nếu buộc phải sửa, chọn lúc vắng khách.
@@ -138,7 +141,7 @@ Trang này tự cập nhật mỗi 15 giây, có thể mở trên màn hình l�
 
 ### 2.7. Âm thanh
 
-Mọi thay đổi tự lưu. Trang sinh viên đang mở tự nhận cài đặt mới sau khoảng 30 giây.
+Mọi thay đổi tự lưu. Trang sinh viên đang mở tự nhận cài đặt mới trong khoảng 1 phút.
 
 - **Phát nhạc nền:** mặc định tắt. Bật lên rồi chọn 1 bài có sẵn hoặc bài đã tải lên.
 - **Âm lượng nhạc nền:** 0–100%.
@@ -204,6 +207,10 @@ npm run dev
 3. Merge vào `main`: Vercel tự chạy migration mới trên CSDL prod rồi deploy.
 4. Mở trang chính thức, đăng nhập và làm thử một bài.
 
+**Trang phải mở được khi chưa đăng nhập Vercel.** Vercel → Settings → Deployment Protection: bản Production không được bật yêu cầu đăng nhập. Kiểm tra bằng cửa sổ ẩn danh.
+
+**Máy chủ nên đặt gần CSDL.** Vercel → Settings → Functions → Region: chọn cùng vùng với Supabase (ví dụ Singapore). Đặt xa thì mỗi lần đọc dữ liệu chậm thêm.
+
 Có lỗi sau khi deploy: Vercel → Deployments → chọn bản chạy tốt gần nhất → **Promote to Production**. Thao tác này chỉ quay lại code, không hoàn tác thay đổi CSDL.
 
 Đổi cấu trúc CSDL luôn bằng file mới trong `supabase/migrations/`. Không chạy SQL tay trên prod, vì lần deploy sau sẽ lệch lịch sử migration.
@@ -220,6 +227,7 @@ Có lỗi sau khi deploy: Vercel → Deployments → chọn bản chạy tốt g
 
 **Trước 3–5 ngày**
 
+- [ ] Mở link chính thức bằng cửa sổ ẩn danh, thấy màn chào chứ không phải trang đăng nhập Vercel.
 - [ ] Khung cân bằng mã gen báo **Cân bằng hoàn hảo**, có đủ 12 câu đang bật.
 - [ ] Đọc lại nội dung 6 gen ở trang Mã gen.
 - [ ] Đăng nhập Microsoft bằng một email sinh viên thật trên trang chính thức.
@@ -246,6 +254,7 @@ Có lỗi sau khi deploy: Vercel → Deployments → chọn bản chạy tốt g
 
 | Hiện tượng | Cách xử lý |
 | :--- | :--- |
+| Quét QR ra trang đăng nhập của Vercel | Báo kỹ thuật tắt Deployment Protection cho bản Production (mục 3.4) |
 | "Vui lòng đăng nhập bằng email sinh viên HUFLIT" | Sinh viên chọn nhầm tài khoản cá nhân. Đăng nhập lại, chọn email `@st.huflit.edu.vn` |
 | "Xác thực Microsoft không thành công" | Bấm đăng nhập lại. Nếu đang mở trong Zalo hoặc Messenger, chọn mở bằng Safari hoặc Chrome. Nhiều người cùng bị thì báo kỹ thuật kiểm tra client secret và Redirect URI |
 | "Chưa cấu hình đăng nhập Microsoft" | Thiếu biến `MICROSOFT_*` trên Vercel (mục 3.1) |
